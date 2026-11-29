@@ -16,6 +16,7 @@ and no result is asserted that was not observed.
 | `t3-auth-profile/` | The T3 round: the isolated MySQL 8.4 environment, the account and profile integration and the verification executed against the `feat/3-auth-profile` branch. |
 | `t4-competitions-teams/` | The T4 round: the contract audit, the recruitment, application and captain admission integration, and the verification executed against the `feat/4-competitions-teams` branch. |
 | `t9-weixin-readiness/` | The WeChat mini program preparation for T9: the AppID configuration, the package builds in both transport modes, the platform compatibility audit and the deployment posture audit. The mini program itself was **not** started, because the WeChat Developer Tools are not installed on this machine. |
+| `planner-production-hotfix/` | The investigation and the fix of the Planner failure reported against the deployed software: the live request matrix, the browser reproduction on the deployment, the timetable that the server now serves, the POST compatibility routes for the mini program, and the regression run against MySQL 8.4. |
 | `sprint-essay-1/` | The burn-up record of the first sprint essay, covering 2026-11-21 and 2026-11-22. |
 
 `sprint-baseline` is a snapshot of inherited material. `sprint-new` is the output of this

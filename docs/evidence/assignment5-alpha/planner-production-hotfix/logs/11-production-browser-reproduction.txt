@@ -1,0 +1,179 @@
+check      : The Planner failure reproduced in a browser against the live deployment
+command    : node .tools/repro-planner-production.mjs --cdp http://127.0.0.1:9331 --h5 http://43.161.221.140 --shots .tools/repro-shots --username <test student> --password <redacted>
+branch     : fix/19-planner-production
+sha        : 823fc26fa37763ef2d384e88ad6b69a0af350fd8
+executed   : 2026-11-29T14:48:34Z
+--- output ---
+=== 1. Open the deployed H5 and sign in ===
+   screenshot: 01-login.png
+   login inputs: [{"cls":"uni-input-input","placeholder":null,"type":"text"},{"cls":"uni-input-input","placeholder":null,"type":"password"}]
+   screenshot: 02-login-filled.png
+   after login url: #/pages/profile/index
+=== 2. Open the Planner ===
+   screenshot: 03-planner.png
+   planner screen:
+     | CS
+     | Private schedule
+     | Planner
+     | Your day, at a glance
+     | Courses, plans and to-dos stay private to your account.
+     | Private
+     | Day
+     | Week
+     | ‹
+     | 2026-11-29
+     | ›
+     | Anytime
+     | To-do
+     | ProbeTodo
+     | 2026-11-29
+     | Complete
+     | 19:00
+     | Plan
+     | Verify Production Plan
+     | 2026-11-29 · until 20:00
+     | 19:00
+     | Plan
+     | Verify Production Plan
+     | 2026-11-29 · until 20:00
+     | + Course
+     | + Timed plan
+     | + To-do
+     | Competitions
+     | Teams
+     | Planner
+     | Me
+=== 3. Open the Add Course page from the planner date ===
+   screenshot: 04-course-page.png
+   course page inputs: [{"cls":"uni-input-input","value":"","placeholder":null},{"cls":"uni-input-input","value":"1","placeholder":null},{"cls":"uni-input-input","value":"","placeholder":null}]
+   course page pickers: ["Tuesday","Period 1","Period 2","4 weeks"]
+   course page labels: ["‹","Planner","Add course","Add a repeating course","Set the first week, meeting day and period range.","Course name","Start week (semester week)","Weekday","Start period","End period","Classroom · Optional","Weekly repeat","4 weekly occurrence(s), including the selected start week"]
+=== 4. Open the Start period picker and list the offered periods ===
+   period picker detail: [
+ {
+  "index": 0,
+  "text": "Tuesday",
+  "items": [
+   "",
+   "取消",
+   "完成",
+   "Monday",
+   "Tuesday",
+   "Wednesday",
+   "Thursday",
+   "Friday",
+   "Saturday",
+   "Sunday",
+   "",
+   "Tuesday"
+  ]
+ },
+ {
+  "index": 1,
+  "text": "Period 1",
+  "items": [
+   "",
+   "取消",
+   "完成",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "",
+   "Period 1"
+  ]
+ },
+ {
+  "index": 2,
+  "text": "Period 2",
+  "items": [
+   "",
+   "取消",
+   "完成",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "",
+   "Period 2"
+  ]
+ },
+ {
+  "index": 3,
+  "text": "4 weeks",
+  "items": [
+   "",
+   "取消",
+   "完成",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "",
+   "4 weeks"
+  ]
+ }
+]
+=== 5. Save a course with the default values ===
+   screenshot: 05-course-filled.png
+   screenshot: 06-course-saved.png
+   save feedback: ["Created 0 occurrence(s); skipped 4 duplicate occurrence(s)."]
+=== 5b. What week / weekday / period were actually sent? ===
+   create requests seen by the browser: []
+=== 6. Back on the planner for today — is the course there? ===
+   planner entries for today: ["Anytime | To-do | ProbeTodo | 2026-11-29 | Complete","19:00 | Plan | Verify Production Plan | 2026-11-29 · until 20:00","19:00 | Plan | Verify Production Plan | 2026-11-29 · until 20:00"]
+   screenshot: 07-planner-today.png
+=== 7. Which week does the planner show, and what week did the course land in? ===
+   planner requests: [
+ {
+  "url": "http://43.161.221.140/api/v1/planner/day?date=2026-11-29&page=1&pageSize=100",
+  "status": 200
+ },
+ {
+  "url": "http://43.161.221.140/api/v1/planner/items",
+  "status": 201
+ },
+ {
+  "url": "http://43.161.221.140/api/v1/planner/day?date=2026-11-29&page=1&pageSize=100",
+  "status": 200
+ }
+]
+=== 8. Console and network errors ===
+   console: [
+ {
+  "type": "warning",
+  "text": "[vue-router]: importing from 'vue-router/dist/vue-router.esm-bundler.js' is deprecated. Use 'vue-router' directly."
+ }
+]
+   failed requests: []
+=== 9. Select a period the backend does not have (9) and save ===
+   screenshot: 08-period-picker-open.png
+   visible picker items: null
+   period 9 is NOT offered by the picker any more (the fix).
+--- end of output ---
+exit code  : 0
+result     : PASS

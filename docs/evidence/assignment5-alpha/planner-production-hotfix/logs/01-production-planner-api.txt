@@ -1,0 +1,67 @@
+check      : The Planner request matrix against the live deployment
+command    : node scripts/verify-planner-production-api.mjs --base http://43.161.221.140/api/v1 --token $CODE_STRIKE_PRODUCTION_TOKEN --date 2026-11-29
+branch     : fix/19-planner-production
+sha        : 823fc26fa37763ef2d384e88ad6b69a0af350fd8
+executed   : 2026-11-29T14:51:50Z
+note       : the bearer token is read from CODE_STRIKE_PRODUCTION_TOKEN and is not recorded
+--- output ---
+
+===== 1. GET planner/day
+--> GET /planner/day?date=2026-11-29
+HTTP 200
+{"items":[{"id":"99edd5a2-625a-409b-99e0-131236acbd7a","recurrenceId":null,"kind":"Todo","title":"ProbeTodo","date":"2026-11-29","startTime":null,"endTime":null,"startWeek":null,"weekday":null,"startPeriod":null,"endPeriod":null,"room":null,"description":"probe","deadline":null,"completed":false,"createdAt":"2026-11-29T13:15:30","updatedAt":"2026-11-29T13:15:39"},{"id":"b7cd67cd-21bd-4c1e-a5f3-5dff1509709c","recurrenceId":null,"kind":"TimedPlan","title":"Verify Production Plan","date":"2026-11-29","startTime":"19:00:00","endTime":"20:00:00","startWeek":null,"weekday":null,"startPeriod":null,"endPeriod":null,"room":null,"description":null,"deadline":null,"completed":false,"createdAt":"2026-11-29T14:40:26","updatedAt":"2026-11-29T14:40:26"},{"id":"ddbbbccd-f16d-4267-9ab6-33fc3b5ee19e","recurrenceId":null,"kind":"TimedPlan","title":"Verify Production Plan","date":"2026-11-29","startTime":"19:00:00","endTime":"20:00:00","startWeek":null,"weekday":null,"startPeriod":null,"endPeriod":null,"room":null,"description":null,"deadline":null,"completed":false,"createdAt":"2026-11-29T14:24:10","updatedAt":"2026-11-29T14:24:10"}],"total":3,"page":1,"pageSize":50,"startDate":"2026-11-29","endDate":"2026-11-29"}
+
+===== 2. GET planner/week
+--> GET /planner/week?date=2026-11-29
+HTTP 200
+{"items":[{"id":"99edd5a2-625a-409b-99e0-131236acbd7a","recurrenceId":null,"kind":"Todo","title":"ProbeTodo","date":"2026-11-29","startTime":null,"endTime":null,"startWeek":null,"weekday":null,"startPeriod":null,"endPeriod":null,"room":null,"description":"probe","deadline":null,"completed":false,"createdAt":"2026-11-29T13:15:30","updatedAt":"2026-11-29T13:15:39"},{"id":"b7cd67cd-21bd-4c1e-a5f3-5dff1509709c","recurrenceId":null,"kind":"TimedPlan","title":"Verify Production Plan","date":"2026-11-29","startTime":"19:00:00","endTime":"20:00:00","startWeek":null,"weekday":null,"startPeriod":null,"endPeriod":null,"room":null,"description":null,"deadline":null,"completed":false,"createdAt":"2026-11-29T14:40:26","updatedAt":"2026-11-29T14:40:26"},{"id":"ddbbbccd-f16d-4267-9ab6-33fc3b5ee19e","recurrenceId":null,"kind":"TimedPlan","title":"Verify Production Plan","date":"2026-11-29","startTime":"19:00:00","endTime":"20:00:00","startWeek":null,"weekday":null,"startPeriod":null,"endPeriod":null,"room":null,"description":null,"deadline":null,"completed":false,"createdAt":"2026-11-29T14:24:10","updatedAt":"2026-11-29T14:24:10"}],"total":3,"page":1,"pageSize":50,"startDate":"2026-11-23","endDate":"2026-11-29"}
+
+===== 3. GET planner/timetable
+--> GET /planner/timetable?date=2026-11-29
+HTTP 404
+{"code":"HTTP_ERROR","message":"Not Found"}
+
+===== 4. POST planner/items (a configured period range)
+--> POST /planner/items
+body: {"kind":"Course","title":"Verify Production Course","startWeek":1,"weekday":1,"startPeriod":1,"endPeriod":2,"room":"B204","occurrenceCount":1}
+HTTP 201
+{"items":[],"skipped":[{"date":"2026-09-07","reason":"Duplicate course occurrence skipped."}]}
+
+===== 5. POST planner/items (a period the server does not have)
+--> POST /planner/items
+body: {"kind":"Course","title":"Verify Production Period Nine","startWeek":1,"weekday":1,"startPeriod":9,"endPeriod":12,"room":"B204","occurrenceCount":1}
+HTTP 422
+{"code":"PLANNER_PERIOD_UNKNOWN","message":"Selected periods are not configured."}
+
+===== 6. POST planner/items (TimedPlan)
+--> POST /planner/items
+body: {"kind":"TimedPlan","title":"Verify Production Plan","date":"2026-11-29","startTime":"19:00","endTime":"20:00","occurrenceCount":1}
+HTTP 201
+{"items":[{"id":"81b8eba0-840a-4c5e-be37-c0bdca1f7db2","recurrenceId":null,"kind":"TimedPlan","title":"Verify Production Plan","date":"2026-11-29","startTime":"19:00:00","endTime":"20:00:00","startWeek":null,"weekday":null,"startPeriod":null,"endPeriod":null,"room":null,"description":null,"deadline":null,"completed":false,"createdAt":"2026-11-29T14:51:50.010319","updatedAt":"2026-11-29T14:51:50.010324"}],"skipped":[]}
+
+===== 7. POST planner/items (Todo)
+--> POST /planner/items
+body: {"kind":"Todo","title":"Verify Production Todo","date":"2026-11-29","description":"Verification","occurrenceCount":1}
+HTTP 201
+{"items":[{"id":"16198afb-3500-4ae3-9de7-ae5958949c32","recurrenceId":null,"kind":"Todo","title":"Verify Production Todo","date":"2026-11-29","startTime":null,"endTime":null,"startWeek":null,"weekday":null,"startPeriod":null,"endPeriod":null,"room":null,"description":"Verification","deadline":null,"completed":false,"createdAt":"2026-11-29T14:51:50.070110","updatedAt":"2026-11-29T14:51:50.070116"}],"skipped":[]}
+
+===== 8. GET planner/items/{id}
+--> GET /planner/items/16198afb-3500-4ae3-9de7-ae5958949c32
+HTTP 200
+{"id":"16198afb-3500-4ae3-9de7-ae5958949c32","recurrenceId":null,"kind":"Todo","title":"Verify Production Todo","date":"2026-11-29","startTime":null,"endTime":null,"startWeek":null,"weekday":null,"startPeriod":null,"endPeriod":null,"room":null,"description":"Verification","deadline":null,"completed":false,"createdAt":"2026-11-29T14:51:50","updatedAt":"2026-11-29T14:51:50"}
+
+===== 9. POST planner/items/{id}/update
+--> POST /planner/items/16198afb-3500-4ae3-9de7-ae5958949c32/update
+body: {"completed":true}
+HTTP 404
+{"code":"HTTP_ERROR","message":"Not Found"}
+
+===== 10. DELETE planner/items/{id}
+--> DELETE /planner/items/16198afb-3500-4ae3-9de7-ae5958949c32
+HTTP 204
+(empty body)
+
+done — the account behind the token now holds 1 verification row(s)
+--- end of output ---
+exit code  : 0
+result     : PASS
