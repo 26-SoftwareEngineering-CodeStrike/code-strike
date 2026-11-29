@@ -76,26 +76,96 @@ a runtime error.
 
 ## Deploying a new version
 
+The stack reads its configuration from an environment file. **Docker Compose only
+picks up a file named `.env` in the project directory on its own**, so the file has to
+be passed with `--env-file` when it is called something else.
+
 ```bash
+cd /path/to/code-strike
+
+# 1. The environment file. Use the one the running deployment already uses.
+ls -l .env .env.deploy 2>/dev/null      # find out which one it is
+#    .env.deploy is the name deploy/env.example asks for.
+#    Never commit it and never overwrite it with the example.
+
+# 2. The new source.
 git fetch origin sprint/alpha
-git checkout sprint/alpha && git pull --ff-only
+git checkout sprint/alpha
+git pull --ff-only
+git log --oneline -1                    # note the commit, for a rollback
 
-cp deploy/env.example .env.deploy      # only the first time; never commit it
-docker compose up -d --build
-docker compose logs -f api
+# 3. Rebuild and roll the services. The database keeps its volume.
+docker compose --env-file .env.deploy up -d --build
+
+# 4. Watch the API start. It runs the migrations before it accepts traffic.
+docker compose --env-file .env.deploy logs -f api
 ```
 
-`--build` rebuilds the API and the web images from the current source. The
-database volume is not touched by a rebuild, and the schema is migrated by the
-API container on start.
+What this does **not** touch:
 
-To check the result:
+- the `mysql_data` volume, and with it every user, team, competition and planner row;
+- the `MYSQL_*` values in the environment file;
+- the `.env.deploy` file itself.
+
+`docker compose down` is not needed at all for a code update — `up -d --build`
+recreates the containers that changed and leaves the rest alone. **`docker compose down -v`
+must never be used here**: `-v` deletes the named volumes, and with them the whole
+database.
+
+### Checking that the right version is deployed
+
+The API and the web image are two different builds, so both are checked.
 
 ```bash
-curl http://43.161.221.140/api/v1/health
-curl -H "Authorization: Bearer <token>" \
+# The API answers through the same origin the browser uses.
+curl -s http://43.161.221.140/api/v1/health
+# {"status":"ok","service":"CodeStrike API","api_version":"v1"}
+
+# The API version. The planner timetable route was added by the hotfix of
+# 2026-11-29 and answers 404 before it and 200 after it.
+curl -s -o /dev/null -w '%{http_code}\n' \
+  -H "Authorization: Bearer <token>" \
   "http://43.161.221.140/api/v1/planner/timetable?date=2026-11-29"
+# 200 means the new API is deployed.
+
+# The web version. The name of the bundle changes with every build.
+curl -s http://43.161.221.140/ | grep -o 'index-[A-Za-z0-9_-]*\.js'
+curl -s http://43.161.221.140:8080/ | grep -o 'index-[A-Za-z0-9_-]*\.js'
+
+# The running images and the commit they were built from.
+docker compose --env-file .env.deploy ps
+docker compose --env-file .env.deploy images
+docker compose --env-file .env.deploy logs --tail 50 api | grep -i alembic
 ```
+
+The bundle name of the student app was `index-BvyTOCH8.js` before the hotfix of
+2026-11-29. A different name after the rebuild means the new web image is served.
+
+### Rolling back
+
+A rollback is a code rollback. The database is **not** rolled back, because the hotfix
+of 2026-11-29 added no migration: the schema is still the single revision `0001`, and
+the old code runs against it unchanged.
+
+```bash
+cd /path/to/code-strike
+git log --oneline -3                  # find the commit to go back to
+git checkout <the previous commit>
+docker compose --env-file .env.deploy up -d --build
+curl -s http://43.161.221.140/api/v1/health
+```
+
+If the environment file itself was the problem, restore the previous file first and
+rebuild:
+
+```bash
+cp .env.deploy.bak .env.deploy
+docker compose --env-file .env.deploy up -d --build
+```
+
+Two rules for a rollback: never `docker compose down -v`, and never
+`docker volume rm mysql_data`. The data of the real users is in that volume, and no
+code rollback needs it gone.
 
 ## What is not deployed
 
