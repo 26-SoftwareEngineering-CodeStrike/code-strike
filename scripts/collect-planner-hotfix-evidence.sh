@@ -80,12 +80,17 @@ run_check "$RESULTS/04-admin-web-tests.txt" "The administration console unit tes
 run_check "$RESULTS/05-backend-pytest-mysql84.txt" "The backend tests against MySQL 8.4" \
   bash -c "cd '$ROOT' && bash scripts/run-with-server-env.sh ./.venv/Scripts/python.exe -m pytest tests/"
 
+# The end-to-end files read the administrator credentials under two different
+# names. The environment file holds one of them, so the other is exported from
+# it as well; otherwise the notification test skips itself.
+ADMIN_ENV="set -a && . apps/server/.env && set +a && export CODE_STRIKE_ADMIN_USERNAME=\"\$CODESTRIKE_ADMIN_USERNAME\" CODE_STRIKE_ADMIN_PASSWORD=\"\$CODESTRIKE_ADMIN_PASSWORD\""
+
 if [ -n "$NO_CONFIG_BASE_URL" ]; then
   run_check "$RESULTS/06-student-app-e2e.txt" "The student app end-to-end tests against MySQL 8.4" \
-    bash -c "cd '$ROOT' && set -a && . apps/server/.env && set +a && CODE_STRIKE_API_BASE_URL='$API_BASE_URL' CODE_STRIKE_API_NO_CONFIG_BASE_URL='$NO_CONFIG_BASE_URL' pnpm --filter @codestrike/student-app test:e2e"
+    bash -c "cd '$ROOT' && $ADMIN_ENV && CODE_STRIKE_API_BASE_URL='$API_BASE_URL' CODE_STRIKE_API_NO_CONFIG_BASE_URL='$NO_CONFIG_BASE_URL' pnpm --filter @codestrike/student-app test:e2e"
 else
   run_check "$RESULTS/06-student-app-e2e.txt" "The student app end-to-end tests against MySQL 8.4" \
-    bash -c "cd '$ROOT' && set -a && . apps/server/.env && set +a && CODE_STRIKE_API_BASE_URL='$API_BASE_URL' pnpm --filter @codestrike/student-app test:e2e"
+    bash -c "cd '$ROOT' && $ADMIN_ENV && CODE_STRIKE_API_BASE_URL='$API_BASE_URL' pnpm --filter @codestrike/student-app test:e2e"
 fi
 
 run_check "$RESULTS/07-build-student-h5.txt" "The H5 production build" \
@@ -100,6 +105,10 @@ run_check "$RESULTS/09-build-admin.txt" "The administration console production b
 run_check "$RESULTS/10-wechat-method-support.txt" \
   "The HTTP methods the WeChat mini program runtime accepts, measured in the developer tools simulator" \
   bash -c "cd '$ROOT' && node scripts/verify-wechat-method-support.mjs --wait 45"
+
+run_check "$RESULTS/13-post-route-aliases.txt" \
+  "The POST compatibility routes compared with the PATCH routes they mirror" \
+  bash -c "cd '$ROOT' && bash scripts/run-with-server-env.sh ./.venv/Scripts/python.exe '$ROOT/scripts/verify-planner-route-aliases.py'"
 
 echo ""
 echo "the evidence of the planner production hotfix is in $EVIDENCE"

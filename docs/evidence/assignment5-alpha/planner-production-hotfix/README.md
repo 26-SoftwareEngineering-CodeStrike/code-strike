@@ -155,16 +155,18 @@ real exit code.
 | `03-frontend-unit-tests.txt` | the student app unit tests | PASS — 98 tests, 0 failed |
 | `04-admin-web-tests.txt` | the administration console unit tests | PASS — 22 tests, 0 failed |
 | `05-backend-pytest-mysql84.txt` | the backend tests against **MySQL 8.4** | PASS — 85 passed |
-| `06-student-app-e2e.txt` | the student app end-to-end tests against **MySQL 8.4** | PASS — 57 passed, 1 skipped |
+| `06-student-app-e2e.txt` | the student app end-to-end tests against **MySQL 8.4** | PASS — 58 passed, 0 skipped |
 | `07-build-student-h5.txt` | the H5 production build | PASS |
 | `08-build-student-mp-weixin.txt` | the mini program production build | PASS |
 | `09-build-admin.txt` | the administration console production build | PASS |
 | `10-wechat-method-support.txt` | the mini program method probe in the simulator | PASS |
 | `11-production-browser-reproduction.txt` | the browser session against the live deployment | PASS |
 | `12-fixed-browser-verification.txt` | the browser session against the rebuilt H5 | PASS |
+| `13-post-route-aliases.txt` | the POST compatibility routes compared with the PATCH routes they mirror | PASS — 0 differences |
 
-The one skipped end-to-end test needs administrator credentials that were not in the
-environment of that run; the other three end-to-end files that need them ran.
+The end-to-end files read the administrator credentials under two different names, and
+the environment file holds only one of them. The collection script exports the second
+name from the first, so every end-to-end test runs; none of them is skipped.
 
 ### What the new tests cover
 
