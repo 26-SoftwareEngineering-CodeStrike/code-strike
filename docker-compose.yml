@@ -1,0 +1,70 @@
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-codestrike}
+      MYSQL_USER: ${MYSQL_USER:-codestrike}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    command:
+      - --transaction-isolation=READ-COMMITTED
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --max-connections=100
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: mysql+pymysql://${MYSQL_USER:-codestrike}:${MYSQL_PASSWORD}@db:3306/${MYSQL_DATABASE:-codestrike}?charset=utf8mb4
+      ENABLE_DOCS: ${ENABLE_DOCS:-false}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://43.161.221.140,http://43.161.221.140:8080}
+      TOKEN_TTL_SECONDS: ${TOKEN_TTL_SECONDS:-86400}
+      SEMESTER_START_DATE: ${SEMESTER_START_DATE:-2026-09-07}
+      PERIOD_TIMES: ${PERIOD_TIMES}
+      UVICORN_WORKERS: ${UVICORN_WORKERS:-2}
+      RUN_MIGRATIONS: "true"
+
+  worker:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      api:
+        condition: service_started
+    environment:
+      DATABASE_URL: mysql+pymysql://${MYSQL_USER:-codestrike}:${MYSQL_PASSWORD}@db:3306/${MYSQL_DATABASE:-codestrike}?charset=utf8mb4
+      RUN_MIGRATIONS: "false"
+    command: ["python", "scripts/expire_deadlines.py", "--interval", "15"]
+
+  web:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.web
+      args:
+        VITE_API_BASE_URL: /api/v1
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "80:80"
+      - "8080:8080"
+
+volumes:
+  mysql_data:

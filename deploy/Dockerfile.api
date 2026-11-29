@@ -1,0 +1,21 @@
+FROM python:3.13-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+COPY apps/server/requirements.txt ./requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY apps/server/alembic.ini ./alembic.ini
+COPY apps/server/migrations ./migrations
+COPY apps/server/app ./app
+COPY apps/server/scripts ./scripts
+COPY deploy/api-entrypoint.sh /usr/local/bin/api-entrypoint.sh
+
+RUN sed -i 's/\r$//' /usr/local/bin/api-entrypoint.sh && chmod +x /usr/local/bin/api-entrypoint.sh
+
+EXPOSE 8000
+
+ENTRYPOINT ["/usr/local/bin/api-entrypoint.sh"]
