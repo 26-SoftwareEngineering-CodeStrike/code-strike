@@ -1,0 +1,13 @@
+check      : The workspace type check
+command    : bash -c cd '/d/Project/VSCode/code-strike' && pnpm type-check
+branch     : fix/19-planner-production
+sha        : 823fc26fa37763ef2d384e88ad6b69a0af350fd8
+executed   : 2026-11-29T14:40:28Z
+--- output ---
+$ pnpm --filter @codestrike/contracts type-check && pnpm --filter @codestrike/student-app type-check && pnpm --filter @codestrike/admin-web type-check
+$ tsc --noEmit
+$ vue-tsc --noEmit
+$ vue-tsc -b
+--- end of output ---
+exit code  : 0
+result     : PASS

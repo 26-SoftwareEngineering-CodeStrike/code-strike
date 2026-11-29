@@ -22,3 +22,14 @@ def replace_profile(data: ProfileUpdate, token: str = Depends(bearer_token), ses
 @router.patch('/me')
 def update_profile(data: ProfileUpdate, token: str = Depends(bearer_token), session: Session = Depends(get_session)):
     return service.save_profile(session, token, data, partial=True)
+
+
+@router.post('/me/update')
+def update_profile_over_post(data: ProfileUpdate, token: str = Depends(bearer_token), session: Session = Depends(get_session)):
+    """The same partial update as the PATCH route, for clients that cannot send PATCH.
+
+    The WeChat mini program network API does not document PATCH. Unlike the PUT
+    route above, this one keeps the partial-update semantics: a field the client
+    does not send keeps its stored value.
+    """
+    return service.save_profile(session, token, data, partial=True)

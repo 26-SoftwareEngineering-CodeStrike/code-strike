@@ -1,0 +1,403 @@
+check      : The student app end-to-end tests against MySQL 8.4
+command    : pnpm --filter @codestrike/student-app test:e2e
+branch     : fix/19-planner-production
+sha        : 3d336a038bdc19632b64070aca8d96fd1b027808
+executed   : 2026-11-29T15:10:39Z
+--- output ---
+$ node --experimental-strip-types --experimental-loader ../../scripts/ts-extension-loader.mjs --test tests/e2e/*.test.mjs
+TAP version 13
+# (node:29548) ExperimentalWarning: `--experimental-loader` may be removed in the future; instead use `register()`:
+# --import 'data:text/javascript,import { register } from "node:module"; import { pathToFileURL } from "node:url"; register("../../scripts/ts-extension-loader.mjs", pathToFileURL("./"));'
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:29548) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/Project/VSCode/code-strike/apps/student-app/src/api/client.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to D:\\Project\\VSCode\\code-strike\\apps\\student-app\\package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a student registers and receives a session
+ok 1 - a student registers and receives a session
+  ---
+  duration_ms: 351.3239
+  type: 'test'
+  ...
+# Subtest: a duplicate username is rejected by the backend
+ok 2 - a duplicate username is rejected by the backend
+  ---
+  duration_ms: 11.4868
+  type: 'test'
+  ...
+# Subtest: the correct password signs the student in
+ok 3 - the correct password signs the student in
+  ---
+  duration_ms: 385.9211
+  type: 'test'
+  ...
+# Subtest: a wrong password is refused
+ok 4 - a wrong password is refused
+  ---
+  duration_ms: 334.9938
+  type: 'test'
+  ...
+# Subtest: the current user is read back from the API
+ok 5 - the current user is read back from the API
+  ---
+  duration_ms: 22.3935
+  type: 'test'
+  ...
+# Subtest: a fresh profile reports every missing required field
+ok 6 - a fresh profile reports every missing required field
+  ---
+  duration_ms: 9.1705
+  type: 'test'
+  ...
+# Subtest: the profile is saved and read back from the API
+ok 7 - the profile is saved and read back from the API
+  ---
+  duration_ms: 36.8599
+  type: 'test'
+  ...
+# Subtest: skill tags are taken from the administrator catalog
+ok 8 - skill tags are taken from the administrator catalog
+  ---
+  duration_ms: 19.7334
+  type: 'test'
+  ...
+# Subtest: a skill id outside the catalog is rejected
+ok 9 - a skill id outside the catalog is rejected
+  ---
+  duration_ms: 14.8442
+  type: 'test'
+  ...
+# Subtest: a complete profile is reported as complete
+ok 10 - a complete profile is reported as complete
+  ---
+  duration_ms: 10.6176
+  type: 'test'
+  ...
+# Subtest: a student cannot extend the administrator catalog
+ok 11 - a student cannot extend the administrator catalog
+  ---
+  duration_ms: 6.519
+  type: 'test'
+  ...
+# Subtest: a protected route without a token is refused
+ok 12 - a protected route without a token is refused
+  ---
+  duration_ms: 7.3931
+  type: 'test'
+  ...
+# Subtest: an invalid token is refused
+ok 13 - an invalid token is refused
+  ---
+  duration_ms: 5.3533
+  type: 'test'
+  ...
+# Subtest: signing out revokes the token
+ok 14 - signing out revokes the token
+  ---
+  duration_ms: 30.4423
+  type: 'test'
+  ...
+# (node:30868) ExperimentalWarning: `--experimental-loader` may be removed in the future; instead use `register()`:
+# --import 'data:text/javascript,import { register } from "node:module"; import { pathToFileURL } from "node:url"; register("../../scripts/ts-extension-loader.mjs", pathToFileURL("./"));'
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:30868) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/Project/VSCode/code-strike/apps/student-app/src/api/client.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to D:\\Project\\VSCode\\code-strike\\apps\\student-app\\package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: community post lifecycle: private draft, protected image, comments, interactions and reload persistence
+ok 15 - community post lifecycle: private draft, protected image, comments, interactions and reload persistence
+  ---
+  duration_ms: 1655.5711
+  type: 'test'
+  ...
+# Subtest: student competition submissions stay private until admin approval and support revision/withdrawal
+ok 16 - student competition submissions stay private until admin approval and support revision/withdrawal
+  ---
+  duration_ms: 670.0323
+  type: 'test'
+  ...
+# (node:31348) ExperimentalWarning: `--experimental-loader` may be removed in the future; instead use `register()`:
+# --import 'data:text/javascript,import { register } from "node:module"; import { pathToFileURL } from "node:url"; register("../../scripts/ts-extension-loader.mjs", pathToFileURL("./"));'
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:31348) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/Project/VSCode/code-strike/apps/student-app/src/api/client.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to D:\\Project\\VSCode\\code-strike\\apps\\student-app\\package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the administrator signs in with the provisioned account
+ok 17 - the administrator signs in with the provisioned account
+  ---
+  duration_ms: 745.1321
+  type: 'test'
+  ...
+# Subtest: the skill catalogue is readable
+ok 18 - the skill catalogue is readable
+  ---
+  duration_ms: 8.1268
+  type: 'test'
+  ...
+# Subtest: the administrator publishes a competition and keeps one unpublished
+ok 19 - the administrator publishes a competition and keeps one unpublished
+  ---
+  duration_ms: 144.7364
+  type: 'test'
+  ...
+# Subtest: an unpublished competition is absent from the public listing
+ok 20 - an unpublished competition is absent from the public listing
+  ---
+  duration_ms: 50.7948
+  type: 'test'
+  ...
+# Subtest: the five test identities register and complete their profiles
+ok 21 - the five test identities register and complete their profiles
+  ---
+  duration_ms: 2427.0997
+  type: 'test'
+  ...
+# Subtest: the captain creates a team and submits the first recruitment revision
+ok 22 - the captain creates a team and submits the first recruitment revision
+  ---
+  duration_ms: 94.2535
+  type: 'test'
+  ...
+# Subtest: the unpublished recruitment never appears in the public list
+ok 23 - the unpublished recruitment never appears in the public list
+  ---
+  duration_ms: 57.5153
+  type: 'test'
+  ...
+# Subtest: the administrator approves the recruitment revision and it becomes public
+ok 24 - the administrator approves the recruitment revision and it becomes public
+  ---
+  duration_ms: 63.2119
+  type: 'test'
+  ...
+# Subtest: the captain finds the team in My Teams
+ok 25 - the captain finds the team in My Teams
+  ---
+  duration_ms: 46.6742
+  type: 'test'
+  ...
+# Subtest: the applicant discovers the published recruitment
+ok 26 - the applicant discovers the published recruitment
+  ---
+  duration_ms: 30.2025
+  type: 'test'
+  ...
+# Subtest: the applicant applies and the application is Pending
+ok 27 - the applicant applies and the application is Pending
+  ---
+  duration_ms: 46.1372
+  type: 'test'
+  ...
+# Subtest: a second Pending application from the same student is refused
+ok 28 - a second Pending application from the same student is refused
+  ---
+  duration_ms: 24.2791
+  type: 'test'
+  ...
+# Subtest: the captain reviews the Pending application
+ok 29 - the captain reviews the Pending application
+  ---
+  duration_ms: 26.5681
+  type: 'test'
+  ...
+# Subtest: a student who is not the captain cannot read the review queue
+ok 30 - a student who is not the captain cannot read the review queue
+  ---
+  duration_ms: 7.0131
+  type: 'test'
+  ...
+# Subtest: a team id in the URL does not grant the captain scope
+ok 31 - a team id in the URL does not grant the captain scope
+  ---
+  duration_ms: 5.8887
+  type: 'test'
+  ...
+# Subtest: the captain approves and the applicant becomes an active member
+ok 32 - the captain approves and the applicant becomes an active member
+  ---
+  duration_ms: 114.0445
+  type: 'test'
+  ...
+# Subtest: an approved applicant cannot apply to a second team in the same competition
+ok 33 - an approved applicant cannot apply to a second team in the same competition
+  ---
+  duration_ms: 151.6469
+  type: 'test'
+  ...
+# Subtest: a rejected application stays in the history
+ok 34 - a rejected application stays in the history
+  ---
+  duration_ms: 201.2768
+  type: 'test'
+  ...
+# Subtest: an application can be withdrawn and the history keeps the record
+ok 35 - an application can be withdrawn and the history keeps the record
+  ---
+  duration_ms: 199.6055
+  type: 'test'
+  ...
+# Subtest: an incomplete profile cannot apply
+ok 36 - an incomplete profile cannot apply
+  ---
+  duration_ms: 19.7968
+  type: 'test'
+  ...
+# Subtest: a Not Matched applicant may still apply
+ok 37 - a Not Matched applicant may still apply
+  ---
+  duration_ms: 70.0204
+  type: 'test'
+  ...
+# Subtest: a non-member cannot read the protected contact details
+ok 38 - a non-member cannot read the protected contact details
+  ---
+  duration_ms: 8.9378
+  type: 'test'
+  ...
+# Subtest: a member who is not the captain cannot read the protected contact details
+ok 39 - a member who is not the captain cannot read the protected contact details
+  ---
+  duration_ms: 19.7025
+  type: 'test'
+  ...
+# Subtest: the captain reads the contact details of an active member
+ok 40 - the captain reads the contact details of an active member
+  ---
+  duration_ms: 37.9997
+  type: 'test'
+  ...
+# Subtest: the application history survives a reload and comes from the API
+ok 41 - the application history survives a reload and comes from the API
+  ---
+  duration_ms: 73.331
+  type: 'test'
+  ...
+# Subtest: the recruitment switch closes and reopens the applications
+ok 42 - the recruitment switch closes and reopens the applications
+  ---
+  duration_ms: 82.1781
+  type: 'test'
+  ...
+# Subtest: a delisted recruitment disappears from the public list
+ok 43 - a delisted recruitment disappears from the public list
+  ---
+  duration_ms: 216.832
+  type: 'test'
+  ...
+# Subtest: approving beyond the capacity is refused
+ok 44 - approving beyond the capacity is refused
+  ---
+  duration_ms: 287.4485
+  type: 'test'
+  ...
+# Subtest: the last slot can only be taken once when two approvals race
+ok 45 - the last slot can only be taken once when two approvals race
+  ---
+  duration_ms: 276.9838
+  type: 'test'
+  ...
+# Subtest: the run records its identifiers for the database read-back
+ok 46 - the run records its identifiers for the database read-back
+  ---
+  duration_ms: 2.7636
+  type: 'test'
+  ...
+# (node:27244) ExperimentalWarning: `--experimental-loader` may be removed in the future; instead use `register()`:
+# --import 'data:text/javascript,import { register } from "node:module"; import { pathToFileURL } from "node:url"; register("../../scripts/ts-extension-loader.mjs", pathToFileURL("./"));'
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:27244) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/Project/VSCode/code-strike/apps/student-app/src/api/client.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to D:\\Project\\VSCode\\code-strike\\apps\\student-app\\package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: incomplete-profile student can create, reload, edit, complete and delete planner items
+ok 47 - incomplete-profile student can create, reload, edit, complete and delete planner items
+  ---
+  duration_ms: 930.6846
+  type: 'test'
+  ...
+# Subtest: course creation respects server timetable config or deduplicates cleanly
+ok 48 - course creation respects server timetable config or deduplicates cleanly
+  ---
+  duration_ms: 34.5065
+  type: 'test'
+  ...
+# Subtest: notifications reflect admission and moderation events, persist read state and enforce recipient privacy
+ok 49 - notifications reflect admission and moderation events, persist read state and enforce recipient privacy
+  ---
+  duration_ms: 1241.0553
+  type: 'test'
+  ...
+# (node:28708) ExperimentalWarning: `--experimental-loader` may be removed in the future; instead use `register()`:
+# --import 'data:text/javascript,import { register } from "node:module"; import { pathToFileURL } from "node:url"; register("../../scripts/ts-extension-loader.mjs", pathToFileURL("./"));'
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:28708) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/Project/VSCode/code-strike/apps/student-app/src/api/client.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to D:\\Project\\VSCode\\code-strike\\apps\\student-app\\package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the client reads the timetable from the server and the teaching week of the selected date
+ok 50 - the client reads the timetable from the server and the teaching week of the selected date
+  ---
+  duration_ms: 406.8646
+  type: 'test'
+  ...
+# Subtest: a course saved from the planner lands on the date the student is looking at
+ok 51 - a course saved from the planner lands on the date the student is looking at
+  ---
+  duration_ms: 59.2945
+  type: 'test'
+  ...
+# Subtest: a repeating course generates one occurrence per week
+ok 52 - a repeating course generates one occurrence per week
+  ---
+  duration_ms: 35.1436
+  type: 'test'
+  ...
+# Subtest: a period the server does not have is refused with the server code
+ok 53 - a period the server does not have is refused with the server code
+  ---
+  duration_ms: 19.6671
+  type: 'test'
+  ...
+# Subtest: a timed plan and a to-do can be added, edited, completed, undone and deleted
+ok 54 - a timed plan and a to-do can be added, edited, completed, undone and deleted
+  ---
+  duration_ms: 115.5343
+  type: 'test'
+  ...
+# Subtest: the data survives a reload and stays private to its owner
+ok 55 - the data survives a reload and stays private to its owner
+  ---
+  duration_ms: 404.3339
+  type: 'test'
+  ...
+# Subtest: an expired or missing session is refused and does not leave the planner loading
+ok 56 - an expired or missing session is refused and does not leave the planner loading
+  ---
+  duration_ms: 31.206
+  type: 'test'
+  ...
+# Subtest: the client never sends PATCH, so the mini program can run the same code
+ok 57 - the client never sends PATCH, so the mini program can run the same code
+  ---
+  duration_ms: 0.2676
+  type: 'test'
+  ...
+# Subtest: a backend without a timetable reports the configuration failure to the client
+ok 58 - a backend without a timetable reports the configuration failure to the client
+  ---
+  duration_ms: 17.7869
+  type: 'test'
+  ...
+1..58
+# tests 58
+# suites 0
+# pass 58
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6092.041
+--- end of output ---
+exit code  : 0
+result     : PASS

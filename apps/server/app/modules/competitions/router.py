@@ -60,6 +60,13 @@ def revise(submission_id: str, body: CompetitionInput, token: str = Depends(bear
     return service.submit(session, token, body, submission_id)
 
 
+@router.post('/competition-submissions/{submission_id}/update')
+def revise_over_post(submission_id: str, body: CompetitionInput, token: str = Depends(bearer_token),
+                     session: Session = Depends(get_session)):
+    """The same revision as the PATCH route, for clients that cannot send PATCH."""
+    return service.submit(session, token, body, submission_id)
+
+
 @router.delete('/competition-submissions/{submission_id}', status_code=204)
 def withdraw(submission_id: str, token: str = Depends(bearer_token), session: Session = Depends(get_session)):
     service.delete_submission(session, token, submission_id)

@@ -79,8 +79,8 @@ export function createNotificationsApi(transport: ApiTransport) {
     setRead: (notificationId: string, isRead = true) => {
       const body: NotificationReadRequest = { isRead }
       return transport.request<NotificationDto>({
-        path: `/notifications/${id(notificationId)}`,
-        method: 'PATCH',
+        path: `/notifications/${id(notificationId)}/update`,
+        method: 'POST',
         body,
         ...required,
       })

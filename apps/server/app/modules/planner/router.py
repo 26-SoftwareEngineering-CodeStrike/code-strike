@@ -7,7 +7,9 @@ from sqlalchemy.orm import Session
 from app.core.security import bearer_token
 from app.db.session import get_session
 from app.modules.planner import service
-from app.modules.planner.schemas import CreateResult, ItemCreate, ItemOut, ItemPage, ItemPatch
+from app.modules.planner.schemas import (
+    CreateResult, ItemCreate, ItemOut, ItemPage, ItemPatch, TimetableOut,
+)
 
 router = APIRouter(prefix="/planner", tags=["planner"])
 Database = Annotated[Session, Depends(get_session)]
@@ -37,6 +39,11 @@ def week(session: Database, token: Token, date: date, page: Page = 1, page_size:
     return service.list_items(session, token, date, "week", page, page_size)
 
 
+@router.get("/timetable", response_model=TimetableOut)
+def timetable(session: Database, token: Token, date: date | None = None):
+    return service.timetable(session, token, date)
+
+
 @router.get("/items/{item_id}", response_model=ItemOut)
 def get_item(item_id: str, session: Database, token: Token):
     return service.get_item(session, token, item_id)
@@ -44,6 +51,17 @@ def get_item(item_id: str, session: Database, token: Token):
 
 @router.patch("/items/{item_id}", response_model=ItemOut)
 def update_item(item_id: str, data: ItemPatch, session: Database, token: Token):
+    return service.update_item(session, token, item_id, data)
+
+
+@router.post("/items/{item_id}/update", response_model=ItemOut)
+def update_item_over_post(item_id: str, data: ItemPatch, session: Database, token: Token):
+    """The same partial update as the PATCH route, for clients that cannot send PATCH.
+
+    The WeChat mini program network API does not document PATCH, so the student
+    app posts here instead. It keeps the partial-update semantics: only the
+    fields in the body are changed.
+    """
     return service.update_item(session, token, item_id, data)
 
 

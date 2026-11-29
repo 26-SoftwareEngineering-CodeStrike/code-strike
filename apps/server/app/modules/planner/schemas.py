@@ -126,3 +126,20 @@ class ItemPage(Schema):
     page_size: int
     start_date: Date
     end_date: Date
+
+
+class PeriodOut(Schema):
+    period: int
+    start_time: time
+    end_time: time
+
+
+class TimetableOut(Schema):
+    """The timetable the server uses, and the teaching week of a requested date."""
+
+    semester_start_date: str
+    week_one_monday: str
+    periods: list[PeriodOut]
+    date: Date | None = None
+    start_week: int | None = None
+    weekday: int | None = None

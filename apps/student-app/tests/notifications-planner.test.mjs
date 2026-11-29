@@ -106,7 +106,7 @@ test('notifications API reads inbox, fetches detail and updates read state with 
       assert.equal(auth, 'required')
       return row
     },
-    'PATCH /notifications/n-1': ({ auth, body }) => {
+    'POST /notifications/n-1/update': ({ auth, body }) => {
       assert.equal(auth, 'required')
       assert.deepEqual(body, { isRead: true })
       return { ...row, isRead: true }
@@ -324,16 +324,16 @@ test('planner creation sends exact backend schemas for Course, TimedPlan and Tod
   })
 })
 
-test('planner single-occurrence update, toggle and delete send kind-scoped PATCH and DELETE', async () => {
+test('planner single-occurrence update, toggle and delete send kind-scoped POST and DELETE', async () => {
   const patches = []
   const { api } = recordingClient({
     'GET /planner/items/todo-1': () => sampleTodoDto,
-    'PATCH /planner/items/todo-1': ({ body }) => {
+    'POST /planner/items/todo-1/update': ({ body }) => {
       patches.push(body)
       return { ...sampleTodoDto, ...body }
     },
     'GET /planner/items/course-1': () => sampleCourseDto,
-    'PATCH /planner/items/course-1': ({ body }) => {
+    'POST /planner/items/course-1/update': ({ body }) => {
       patches.push(body)
       return { ...sampleCourseDto, ...body }
     },

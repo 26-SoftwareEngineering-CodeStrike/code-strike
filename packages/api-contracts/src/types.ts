@@ -204,6 +204,20 @@ export interface SchoolPeriod {
   endTime: string
 }
 
+/**
+ * The timetable the server is configured with, plus the teaching week of the
+ * requested date. The client reads this instead of assuming a number of
+ * periods, so it can only offer what the server accepts.
+ */
+export interface PlannerTimetable {
+  semesterStartDate: string
+  weekOneMonday: string
+  periods: SchoolPeriod[]
+  date?: string
+  startWeek?: number
+  weekday?: number
+}
+
 export interface PlannerOccurrence {
   id: string
   batchId: string

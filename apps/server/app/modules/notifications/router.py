@@ -27,3 +27,9 @@ def detail(notification_id: str, token: str = Depends(bearer_token), session: Se
 @router.patch("/{notification_id}")
 def mark(notification_id: str, body: ReadState, token: str = Depends(bearer_token), session: Session = Depends(get_session)):
     return service.detail(session, token, notification_id, body.isRead)
+
+
+@router.post("/{notification_id}/update")
+def mark_over_post(notification_id: str, body: ReadState, token: str = Depends(bearer_token), session: Session = Depends(get_session)):
+    """The same read-state update as the PATCH route, for clients that cannot send PATCH."""
+    return service.detail(session, token, notification_id, body.isRead)
