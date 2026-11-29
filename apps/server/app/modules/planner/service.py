@@ -14,7 +14,7 @@ from app.modules.auth.models import User
 from app.modules.planner.models import PlannerItem, PlannerRecurrence
 from app.modules.planner.schemas import (
     CourseCreate, CreateResult, ItemCreate, ItemOut, ItemPage, ItemPatch,
-    SkippedOccurrence, TimedPlanCreate, TodoCreate,
+    PeriodOut, SkippedOccurrence, TimedPlanCreate, TimetableOut, TodoCreate,
 )
 
 
@@ -27,7 +27,12 @@ def _actor(session: Session, token: str, lock: bool = False):
     return actor
 
 
-def _course_values(data: CourseCreate) -> dict:
+def _timetable() -> tuple[date, dict[int, tuple[time, time]]]:
+    """The configured semester start date and period table, validated.
+
+    The same values decide where a course lands and what the client is allowed
+    to offer, so both sides read them through this one function.
+    """
     try:
         settings = get_settings()
         if not settings.semester_start_date or not settings.period_times:
@@ -44,19 +49,54 @@ def _course_values(data: CourseCreate) -> dict:
     except (ValueError, TypeError) as exc:
         raise DomainError("PLANNER_CONFIG_MISSING",
                           "Configure a valid SEMESTER_START_DATE and PERIOD_TIMES timetable.", 503) from exc
+    return semester, periods
+
+
+def _week_one_monday(semester: date) -> date:
+    """Week 1 is the Monday-based calendar week containing semester_start_date."""
+    return semester - timedelta(days=semester.weekday())
+
+
+def _course_values(data: CourseCreate) -> dict:
+    semester, periods = _timetable()
     if sum(data.start_period <= p <= data.end_period for p in periods) != data.end_period - data.start_period + 1:
         raise DomainError("PLANNER_PERIOD_UNKNOWN", "Selected periods are not configured.", 422)
     start = periods[data.start_period][0]
     end = periods[data.end_period][1]
     if start >= end:
         raise DomainError("PLANNER_CONFIG_MISSING", "Configured period times are not ordered.", 503)
-    # Week 1 is the Monday-based calendar week containing semester_start_date.
-    monday = semester - timedelta(days=semester.weekday())
+    monday = _week_one_monday(semester)
     try:
         actual_date = monday + timedelta(weeks=data.start_week - 1, days=data.weekday - 1)
     except OverflowError as exc:
         raise DomainError("PLANNER_DATE_RANGE", "Course date exceeds the supported calendar.", 422) from exc
     return dict(date=actual_date, start_time=start, end_time=end)
+
+
+def timetable(session: Session, token: str, selected_date: date | None) -> TimetableOut:
+    """The validated timetable, plus the teaching week of a requested date.
+
+    The client asks for this instead of assuming a number of periods, so it can
+    only offer what the server accepts and can place a course on the week the
+    student is actually looking at.
+    """
+    with session.begin():
+        _actor(session, token)
+        semester, periods = _timetable()
+        monday = _week_one_monday(semester)
+        start_week = weekday = None
+        if selected_date is not None:
+            start_week = (selected_date - monday).days // 7 + 1
+            weekday = selected_date.isoweekday()
+        return TimetableOut(
+            semester_start_date=semester.isoformat(),
+            week_one_monday=monday.isoformat(),
+            periods=[PeriodOut(period=number, start_time=start, end_time=end)
+                     for number, (start, end) in sorted(periods.items())],
+            date=selected_date,
+            start_week=start_week,
+            weekday=weekday,
+        )
 
 
 def _key(owner_id: str, values: dict) -> str | None:

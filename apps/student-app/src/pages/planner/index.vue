@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { onShow } from '@dcloudio/uni-app'
+import { onLoad, onShow } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
 import type { PlannerOccurrence, PlannerViewMode, PrototypeActor } from '@codestrike/contracts'
 import { createStudentApiClient } from '../../api/client'
+import { toStatePanel } from '../../api/error-presentation'
 import { formatPlannerDeadline, formatPlannerTime, todayLocalIso } from '../../api/planner'
 import CsBottomNav from '../../components/CsBottomNav.vue'
 import CsHeader from '../../components/CsHeader.vue'
@@ -18,6 +19,7 @@ const mode = ref<PlannerViewMode>('Day')
 const items = ref<PlannerOccurrence[]>([])
 const loading = ref(true)
 const error = ref('')
+const errorTitle = ref('Planner access denied')
 const needsSignIn = ref(false)
 const feedback = ref('')
 const labOpen = ref(false)
@@ -25,6 +27,17 @@ const rangeLabel = computed(() =>
   mode.value === 'Day' ? selectedDate.value : `Week containing ${selectedDate.value}`,
 )
 
+/** The codes the backend uses when it cannot serve the request itself. */
+const SERVER_CODES = new Set([
+  'SERVICE_UNAVAILABLE',
+  'PLANNER_CONFIG_MISSING',
+  'DATABASE_UNAVAILABLE',
+  'INTERNAL_ERROR',
+])
+
+onLoad((options) => {
+  if (typeof options?.date === 'string') selectedDate.value = options.date
+})
 onShow(initialize)
 
 async function initialize() {
@@ -45,11 +58,21 @@ async function initialize() {
     )
     actorId.value = current.id
   } else {
-    const user = await api.restoreSession()
-    needsSignIn.value = user === null
-    if (!user) {
+    // A session that cannot be restored must not leave the screen spinning.
+    try {
+      const user = await api.restoreSession()
+      needsSignIn.value = user === null
+      if (!user) {
+        items.value = []
+        error.value = ''
+        loading.value = false
+        return
+      }
+    } catch (failure) {
+      const panel = toStatePanel(failure)
+      errorTitle.value = panel.title
+      error.value = panel.message
       items.value = []
-      error.value = ''
       loading.value = false
       return
     }
@@ -70,9 +93,16 @@ async function load() {
   const result = await api.getPlannerView(selectedDate.value, mode.value)
   items.value = result.ok && result.data ? result.data.occurrences : []
   if (!result.ok) {
-    if (!personaAvailable && result.code === 'UNAUTHORIZED') {
+    if (!personaAvailable && result.code === 'UNAUTHENTICATED') {
       needsSignIn.value = true
+    } else if (!personaAvailable && result.code === 'FORBIDDEN') {
+      errorTitle.value = 'Not permitted'
+      error.value = result.message
+    } else if (!personaAvailable && SERVER_CODES.has(result.code)) {
+      errorTitle.value = 'Service unavailable'
+      error.value = result.message
     } else {
+      errorTitle.value = 'Planner access denied'
       error.value = result.message
     }
   }
@@ -133,7 +163,7 @@ function timeLabel(item: PlannerOccurrence) {
 
       <StatePanel v-if="loading" title="Loading planner" message="Getting your schedule." />
       <StatePanel v-else-if="needsSignIn" title="Sign in to open your planner" message="Your personal planner is private to your signed-in student account." action-label="Sign in" @action="signIn" />
-      <StatePanel v-else-if="error" title="Planner access denied" :message="error" />
+      <StatePanel v-else-if="error" :title="errorTitle" :message="error" />
       <StatePanel v-else-if="items.length === 0" title="Nothing scheduled" message="Add a course, timed plan or to-do for this date." />
       <view v-else class="timeline"><view v-for="item in items" :key="item.id" class="entry" :class="item.type.toLowerCase()" @click="openOccurrence(item.id)"><text class="entry__time">{{ timeLabel(item) }}</text><view class="entry__body"><view class="entry__rail"><text class="entry__type">{{ typeLabel(item.type) }}</text><text v-if="personaAvailable || item.occurrenceCount > 1" class="series">{{ item.occurrenceNumber }}/{{ item.occurrenceCount }}</text></view><text class="entry__title" :class="{ done: item.completed }">{{ item.title }}</text><text class="entry__meta">{{ item.actualDate }}<template v-if="item.startTime"> · until {{ formatPlannerTime(item.endTime) }}</template><template v-if="item.room"> · {{ item.room }}</template></text></view><button v-if="item.type === 'Todo'" class="complete" @click.stop="toggle(item)">{{ item.completed ? 'Undo' : 'Complete' }}</button></view></view>
 

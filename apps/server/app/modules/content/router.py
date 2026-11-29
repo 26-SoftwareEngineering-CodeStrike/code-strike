@@ -31,6 +31,12 @@ def edit(post_id: str, body: PostInput, token: str = Depends(bearer_token), sess
     return service.create_post(session, token, None, body, post_id)
 
 
+@router.post('/posts/{post_id}/update', response_model=PostOut)
+def edit_over_post(post_id: str, body: PostInput, token: str = Depends(bearer_token), session: Session = Depends(get_session)):
+    """The same edit as the PATCH route, for clients that cannot send PATCH."""
+    return service.create_post(session, token, None, body, post_id)
+
+
 @router.delete('/posts/{post_id}', status_code=204)
 def delete_post(post_id: str, token: str = Depends(bearer_token), session: Session = Depends(get_session)):
     service.delete_content(session, token, 'Post', post_id)
@@ -49,6 +55,12 @@ def comment(post_id: str, body: CommentInput, token: str = Depends(bearer_token)
 
 @router.patch('/comments/{comment_id}')
 def edit_comment(comment_id: str, body: CommentEdit, token: str = Depends(bearer_token), session: Session = Depends(get_session)):
+    return service.edit_comment(session, token, body, comment_id=comment_id)
+
+
+@router.post('/comments/{comment_id}/update')
+def edit_comment_over_post(comment_id: str, body: CommentEdit, token: str = Depends(bearer_token), session: Session = Depends(get_session)):
+    """The same comment edit as the PATCH route, for clients that cannot send PATCH."""
     return service.edit_comment(session, token, body, comment_id=comment_id)
 
 

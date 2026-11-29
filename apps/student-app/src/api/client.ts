@@ -13,6 +13,7 @@ import type {
   MyTeamItem,
   MyTeamsView,
   PlannerOccurrence,
+  PlannerTimetable,
   PlannerView,
   PlannerViewMode,
   ProfileDto,
@@ -64,7 +65,7 @@ import { createCommunityApi } from './community'
 import type { CommunityApi } from './community'
 import { createNotificationsApi } from './notifications'
 import type { NotificationsApi } from './notifications'
-import { createPlannerApi, defaultApiSchoolPeriods } from './planner'
+import { createPlannerApi } from './planner'
 import { MockTransport } from './mock-transport'
 import {
   applySession,
@@ -112,6 +113,7 @@ export interface StudentApiClient {
   dissolveTeam(teamId: string): Promise<MockCommandResult>
   getPlannerView(date: string, mode: PlannerViewMode): Promise<MockCommandResult<PlannerView>>
   listSchoolPeriods(): Promise<SchoolPeriod[]>
+  getPlannerTimetable(date?: string): Promise<PlannerTimetable>
   createCourse(input: CreateCourseInput): Promise<MockCommandResult<CourseCreationResult>>
   createPlannerItem(input: CreatePlannerItemInput): Promise<MockCommandResult<PlannerOccurrence[]>>
   getPlannerOccurrence(id: string): Promise<MockCommandResult<PlannerOccurrence>>
@@ -880,10 +882,14 @@ function buildStudentApiClient(transport: ApiTransport, mode: TransportMode): St
         : transport.request<MockCommandResult<PlannerView>>({
             path: `/planner/views/${mode}/${date}`,
           }),
-    listSchoolPeriods: () =>
-      api
-        ? Promise.resolve(defaultApiSchoolPeriods())
+    listSchoolPeriods: async () =>
+      planner
+        ? (await planner.timetable()).periods
         : transport.request<SchoolPeriod[]>({ path: '/planner/periods' }),
+    getPlannerTimetable: (date) =>
+      planner
+        ? planner.timetable(date)
+        : Promise.reject(new Error('The timetable is only served by the backend.')),
     createCourse: async (input) => {
       if (!planner) {
         return transport.request<MockCommandResult<CourseCreationResult>>({
@@ -1025,8 +1031,8 @@ function buildStudentApiClient(transport: ApiTransport, mode: TransportMode): St
     saveProfile: (input) => {
       if (!api) return needsApiBackend('saveProfile')
       return transport.request<ProfileDto>({
-        path: '/profiles/me',
-        method: 'PATCH',
+        path: '/profiles/me/update',
+        method: 'POST',
         body: input,
         auth: 'required',
       })

@@ -77,10 +77,10 @@ test('post, reply and comment mutations send authenticated backend payloads and 
   }
   const api = await client({
     'POST /competitions/contest/posts': check(body, pending),
-    'PATCH /posts/post': check(body, pending),
+    'POST /posts/post/update': check(body, pending),
     'DELETE /posts/post': check(undefined),
     'POST /posts/post/comments': check({text:'a reply', parentId:'parent'}, {id:'child'}),
-    'PATCH /comments/child': check({text:'updated'}, {id:'child'}),
+    'POST /comments/child/update': check({text:'updated'}, {id:'child'}),
     'DELETE /comments/child': () => {throw new Error('Only the author may delete content.')},
   })
   assert.deepEqual(await api.createPost('contest', body), pending)
@@ -108,7 +108,7 @@ test('submissions read the signed-in list, revise the original id and withdraw f
   const calls = []
   const save = ({body,auth}) => {assert.equal(auth,'required'); assert.deepEqual(body,content); calls.push(body); return row}
   const api = await client({
-    'POST /competition-submissions': save, 'PATCH /competition-submissions/proposal': save,
+    'POST /competition-submissions': save, 'POST /competition-submissions/proposal/update': save,
     'GET /competition-submissions/me': [row],
     'DELETE /competition-submissions/proposal': ({auth}) => {assert.equal(auth,'required')},
   })

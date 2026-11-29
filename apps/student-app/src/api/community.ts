@@ -67,13 +67,13 @@ export function createCommunityApi(transport: ApiTransport) {
     createPost: (competitionId: string, body: CommunityPostInput) =>
       transport.request<CommunityPostDto>({path: `/competitions/${id(competitionId)}/posts`, method: 'POST', body, ...required}),
     editPost: (postId: string, body: CommunityPostInput) =>
-      transport.request<CommunityPostDto>({path: `/posts/${id(postId)}`, method: 'PATCH', body, ...required}),
+      transport.request<CommunityPostDto>({path: `/posts/${id(postId)}/update`, method: 'POST', body, ...required}),
     deletePost: (postId: string) =>
       transport.request<void>({path: `/posts/${id(postId)}`, method: 'DELETE', ...required}),
     comment: (postId: string, text: string, parentId: string | null) =>
       transport.request<CommunityCommentDto>({path: `/posts/${id(postId)}/comments`, method: 'POST', body: {text, parentId}, ...required}),
     editComment: (commentId: string, text: string) =>
-      transport.request<CommunityCommentDto>({path: `/comments/${id(commentId)}`, method: 'PATCH', body: {text}, ...required}),
+      transport.request<CommunityCommentDto>({path: `/comments/${id(commentId)}/update`, method: 'POST', body: {text}, ...required}),
     deleteComment: (commentId: string) =>
       transport.request<void>({path: `/comments/${id(commentId)}`, method: 'DELETE', ...required}),
     interact: (postId: string, kind: PostInteractionKind, enabled: boolean) =>
@@ -89,8 +89,8 @@ export function createCommunityApi(transport: ApiTransport) {
     submissions: () => list<CompetitionSubmissionDto>('/competition-submissions/me', true),
     saveSubmission: (body: CompetitionSubmissionInput, submissionId?: string) =>
       transport.request<CompetitionSubmissionDto>({
-        path: submissionId ? `/competition-submissions/${id(submissionId)}` : '/competition-submissions',
-        method: submissionId ? 'PATCH' : 'POST', body, ...required,
+        path: submissionId ? `/competition-submissions/${id(submissionId)}/update` : '/competition-submissions',
+        method: 'POST', body, ...required,
       }),
     withdrawSubmission: (submissionId: string) =>
       transport.request<void>({path: `/competition-submissions/${id(submissionId)}`, method: 'DELETE', ...required}),

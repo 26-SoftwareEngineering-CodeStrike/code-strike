@@ -10,15 +10,13 @@ import type {
   PlannerItemPatchRequest,
   PlannerOccurrence,
   PlannerTimedPlanCreateRequest,
+  PlannerTimetable,
   PlannerTodoCreateRequest,
   PlannerView,
   PlannerViewMode,
-  SchoolPeriod,
   UpdateOccurrenceInput,
 } from '@codestrike/contracts'
 import { toPlannerOccurrence } from '@codestrike/contracts'
-
-const DEFAULT_PERIOD_COUNT = 12
 
 export function normalizePlannerDeadline(value?: string): string | null {
   const trimmed = value?.trim() ?? ''
@@ -42,14 +40,6 @@ export function todayLocalIso(now = new Date()): string {
   const month = String(now.getMonth() + 1).padStart(2, '0')
   const day = String(now.getDate()).padStart(2, '0')
   return `${year}-${month}-${day}`
-}
-
-export function defaultApiSchoolPeriods(): SchoolPeriod[] {
-  return Array.from({ length: DEFAULT_PERIOD_COUNT }, (_, index) => ({
-    period: index + 1,
-    startTime: '',
-    endTime: '',
-  }))
 }
 
 export function buildCourseCreatePayload(input: CreateCourseInput): PlannerCourseCreateRequest {
@@ -184,6 +174,13 @@ export function createPlannerApi(transport: ApiTransport) {
         occurrences: rows.map((row) => toPlannerOccurrence(row)),
       }
     },
+    async timetable(date?: string): Promise<PlannerTimetable> {
+      return transport.request<PlannerTimetable>({
+        path: '/planner/timetable',
+        query: date ? { date } : undefined,
+        ...required,
+      })
+    },
     async createCourse(input: CreateCourseInput): Promise<CourseCreationResult> {
       const body = buildCourseCreatePayload(input)
       const result = await transport.request<PlannerCreateResultDto>({
@@ -228,8 +225,8 @@ export function createPlannerApi(transport: ApiTransport) {
       })
       const body = buildPlannerPatchPayload(current.kind, input)
       const updated = await transport.request<PlannerItemDto>({
-        path: `/planner/items/${id(itemId)}`,
-        method: 'PATCH',
+        path: `/planner/items/${id(itemId)}/update`,
+        method: 'POST',
         body,
         ...required,
       })
@@ -251,8 +248,8 @@ export function createPlannerApi(transport: ApiTransport) {
         })).completed
       const body: PlannerItemPatchRequest = { completed }
       const updated = await transport.request<PlannerItemDto>({
-        path: `/planner/items/${id(itemId)}`,
-        method: 'PATCH',
+        path: `/planner/items/${id(itemId)}/update`,
+        method: 'POST',
         body,
         ...required,
       })

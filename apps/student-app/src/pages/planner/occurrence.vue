@@ -3,6 +3,7 @@ import { onLoad } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
 import type { PlannerOccurrence, SchoolPeriod } from '@codestrike/contracts'
 import { createStudentApiClient } from '../../api/client'
+import { toStatePanel } from '../../api/error-presentation'
 import { formatPlannerDeadline, formatPlannerTime } from '../../api/planner'
 import CsHeader from '../../components/CsHeader.vue'
 import StatePanel from '../../components/StatePanel.vue'
@@ -33,7 +34,13 @@ const apiCourseMode = computed(() => !personaAvailable && occurrence.value?.type
 
 onLoad(async (options) => {
   id.value = typeof options?.id === 'string' ? decodeURIComponent(options.id) : ''
-  periods.value = await api.listSchoolPeriods()
+  try {
+    periods.value = await api.listSchoolPeriods()
+  } catch (failure) {
+    const panel = toStatePanel(failure)
+    error.value = `${panel.title}. ${panel.message}`
+    return
+  }
   await load()
 })
 
