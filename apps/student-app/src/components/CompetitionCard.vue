@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { CompetitionSummary } from '@codestrike/contracts'
+import { t } from '../i18n/index'
 import StatusBadge from './StatusBadge.vue'
 defineProps<{ competition: CompetitionSummary }>()
 defineEmits<{ (event: 'open', id: string): void }>()
@@ -10,10 +11,10 @@ const deadlineLabel = (value: string) => value.slice(0, 10)
   <button class="card" @click="$emit('open', competition.id)">
     <view class="card__accent" :class="`card__accent--${competition.coverTone.toLowerCase()}`" />
     <view class="card__body">
-      <view class="card__rail"><text class="card__category">{{ competition.category }}</text><StatusBadge :label="competition.deadlineStatus === 'BeforeDeadline' ? 'Open' : 'Registration closed'" :tone="competition.deadlineStatus === 'BeforeDeadline' ? 'positive' : 'warning'" /></view>
+      <view class="card__rail"><text class="card__category">{{ competition.category }}</text><StatusBadge :label="competition.deadlineStatus === 'BeforeDeadline' ? t('compCard.open') : t('compCard.closed')" :tone="competition.deadlineStatus === 'BeforeDeadline' ? 'positive' : 'warning'" /></view>
       <text class="card__title">{{ competition.title }}</text>
       <text class="card__eligibility">{{ competition.eligibilitySummary }}</text>
-      <view class="card__meta"><view><text class="card__meta-label">Registration deadline</text><text class="card__meta-value">{{ deadlineLabel(competition.registrationDeadline) }}</text></view><text class="card__arrow">›</text></view>
+      <view class="card__meta"><view><text class="card__meta-label">{{ t('compCard.deadline') }}</text><text class="card__meta-value">{{ deadlineLabel(competition.registrationDeadline) }}</text></view><text class="card__arrow">›</text></view>
     </view>
   </button>
 </template>

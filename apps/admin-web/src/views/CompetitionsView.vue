@@ -4,6 +4,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import type { CompetitionDetailDto } from '@codestrike/contracts'
 import { api } from '../api/runtime'
 import { toElementFeedback } from '../api/error-feedback'
+import { formatLocaleDate, t } from '../i18n'
 import CompetitionEditor from './CompetitionEditor.vue'
 import { usePage } from './use-page'
 
@@ -36,14 +37,14 @@ async function saved() {
 }
 async function remove(row: CompetitionDetailDto) {
   try {
-    await ElMessageBox.confirm('Delete “' + row.title + '”?', 'Delete competition', {
-      type: 'warning', confirmButtonText: 'Delete', cancelButtonText: 'Cancel',
+    await ElMessageBox.confirm(t('competitions.deleteConfirm', { title: row.title }), t('competitions.deleteTitle'), {
+      type: 'warning', confirmButtonText: t('competitions.delete'), cancelButtonText: t('competitions.deleteCancel'),
     })
   } catch { return }
   busy.value = true
   try {
     await api.deleteCompetition(row.id)
-    ElMessage.success('Competition deleted.')
+    ElMessage.success(t('competitions.deleted'))
   } catch (failure) {
     ElMessage(toElementFeedback(failure))
   } finally {
@@ -56,33 +57,33 @@ async function remove(row: CompetitionDetailDto) {
 <template>
   <el-card class="panel" shadow="never">
     <template #header>
-      <div class="panel__header"><h2>Competition catalog</h2>
+      <div class="panel__header"><h2>{{ t('competitions.heading') }}</h2>
         <div class="toolbar">
-          <el-button @click="$router.push({ path: '/moderation', query: { queue: 'Competition', status: 'Pending' } })">Review submissions</el-button>
-          <el-button type="primary" @click="edit(null)">Create competition</el-button>
+          <el-button @click="$router.push({ path: '/moderation', query: { queue: 'Competition', status: 'Pending' } })">{{ t('competitions.reviewSubmissions') }}</el-button>
+          <el-button type="primary" @click="edit(null)">{{ t('competitions.create') }}</el-button>
         </div>
       </div>
     </template>
     <form class="toolbar section-tools" @submit.prevent="filter">
-      <el-input v-model="search" clearable maxlength="200" aria-label="Search competition titles" placeholder="Search competition titles" @clear="filter" />
-      <el-button native-type="submit">Search</el-button>
-      <el-button :loading="loading" @click="refresh">Refresh</el-button>
+      <el-input v-model="search" clearable maxlength="200" :aria-label="t('competitions.searchPlaceholder')" :placeholder="t('competitions.searchPlaceholder')" @clear="filter" />
+      <el-button native-type="submit">{{ t('competitions.search') }}</el-button>
+      <el-button :loading="loading" @click="refresh">{{ t('competitions.refresh') }}</el-button>
     </form>
     <el-alert v-if="error" :title="error" type="error" :closable="false" />
-    <el-table v-loading="loading" :data="items" row-key="id" empty-text="No competitions found">
-      <el-table-column prop="title" label="Competition" min-width="200" />
-      <el-table-column prop="category" label="Category" min-width="110" />
-      <el-table-column label="Registration deadline" min-width="170"><template #default="{ row }">{{ new Date(row.registrationDeadline).toLocaleString() }}</template></el-table-column>
-      <el-table-column label="Publication" width="110"><template #default="{ row }"><el-tag :type="row.published ? 'success' : 'info'">{{ row.published ? 'Published' : 'Draft' }}</el-tag></template></el-table-column>
-      <el-table-column label="Actions" width="155"><template #default="{ row }">
-        <el-button link type="primary" :disabled="busy" @click="edit(row)">View / edit</el-button>
-        <el-button link type="danger" :disabled="busy" @click="remove(row)">Delete</el-button>
+    <el-table v-loading="loading" :data="items" row-key="id" :empty-text="t('competitions.empty')">
+      <el-table-column prop="title" :label="t('competitions.colCompetition')" min-width="200" />
+      <el-table-column prop="category" :label="t('competitions.colCategory')" min-width="110" />
+      <el-table-column :label="t('competitions.colDeadline')" min-width="170"><template #default="{ row }">{{ formatLocaleDate(row.registrationDeadline) }}</template></el-table-column>
+      <el-table-column :label="t('competitions.colPublication')" width="110"><template #default="{ row }"><el-tag :type="row.published ? 'success' : 'info'">{{ row.published ? t('competitions.published') : t('competitions.draft') }}</el-tag></template></el-table-column>
+      <el-table-column :label="t('competitions.colActions')" width="155"><template #default="{ row }">
+        <el-button link type="primary" :disabled="busy" @click="edit(row)">{{ t('competitions.viewEdit') }}</el-button>
+        <el-button link type="danger" :disabled="busy" @click="remove(row)">{{ t('competitions.delete') }}</el-button>
       </template></el-table-column>
     </el-table>
     <div class="toolbar pager">
-      <el-button :disabled="loading || offsets.length === 1" @click="previous">Previous</el-button>
-      <span>Page {{ offsets.length }}</span>
-      <el-button :disabled="loading || nextOffset === null" @click="next">Next</el-button>
+      <el-button :disabled="loading || offsets.length === 1" @click="previous">{{ t('competitions.previous') }}</el-button>
+      <span>{{ t('competitions.page', { page: offsets.length }) }}</span>
+      <el-button :disabled="loading || nextOffset === null" @click="next">{{ t('competitions.next') }}</el-button>
     </div>
   </el-card>
   <CompetitionEditor v-if="editorOpen" :record="editing" @close="editorOpen = false" @saved="saved" />

@@ -3,6 +3,7 @@ import { onLoad } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
 import type { PrototypeActor, RecruitmentDetail } from '@codestrike/contracts'
 import { createStudentApiClient } from '../../api/client'
+import { t, tFeedback, tStatus } from '../../i18n/index'
 import CsHeader from '../../components/CsHeader.vue'
 import PersonaSwitcher from '../../components/PersonaSwitcher.vue'
 import StatePanel from '../../components/StatePanel.vue'
@@ -30,14 +31,14 @@ async function selectActor(id: string) { const result = await api.selectPrototyp
 async function loadReview() {
   loading.value = true; errorMessage.value = ''; recruitment.value = null
   try { recruitment.value = await api.getRecruitmentDesignReview(recruitmentId.value) }
-  catch (error) { errorMessage.value = error instanceof Error ? error.message : 'Design review denied.' }
+  catch (error) { errorMessage.value = error instanceof Error ? tFeedback(error.message) : t('protoReview.deniedTitle') }
   finally { loading.value = false }
 }
 function moderate(decision: 'Approve' | 'Reject') {
-  uni.showModal({ title: `${decision} this exact draft?`, content: decision === 'Approve' ? 'Capacity and current membership are rechecked before promotion to Effective.' : 'The recruitment remains unavailable publicly and the draft can be resubmitted.', success: async (modal) => {
+  uni.showModal({ title: decision === 'Approve' ? t('protoReview.approveModalTitle') : t('protoReview.rejectModalTitle'), content: decision === 'Approve' ? t('protoReview.approveModalContent') : t('protoReview.rejectModalContent'), success: async (modal) => {
     if (!modal.confirm) return
     const result = await api.moderateRecruitment(recruitmentId.value, decision)
-    feedback.value = result.message
+    feedback.value = tFeedback(result.message, result.code)
     await loadReview()
   } })
 }
@@ -45,20 +46,20 @@ function openPublicDetail() { uni.navigateTo({ url: `/pages/recruitment/detail?i
 </script>
 
 <template>
-  <view class="page-shell"><CsHeader back demo eyebrow="Prototype review" title="Recruitment review" @demo="labOpen = true" />
+  <view class="page-shell"><CsHeader back demo :eyebrow="t('protoReview.eyebrow')" :title="t('protoReview.title')" @demo="labOpen = true" />
     <view class="content">
       <text v-if="feedback" class="feedback">{{ feedback }}</text>
-      <view class="boundary"><text class="boundary__title">Prototype-only review</text><text class="boundary__copy">Opening this page does not grant review access. Choose an authorized demo actor from Prototype Lab.</text></view>
-      <StatePanel v-if="loading" title="Checking prototype scope" message="Evaluating the selected in-memory persona and live team scope." />
-      <StatePanel v-else-if="errorMessage || !recruitment" title="Design review denied" :message="errorMessage || 'No review data returned.'" />
+      <view class="boundary"><text class="boundary__title">{{ t('protoReview.boundaryTitle') }}</text><text class="boundary__copy">{{ t('protoReview.boundaryCopy') }}</text></view>
+      <StatePanel v-if="loading" :title="t('protoReview.loadingTitle')" :message="t('protoReview.loadingMsg')" />
+      <StatePanel v-else-if="errorMessage || !recruitment" :title="t('protoReview.deniedTitle')" :message="errorMessage || t('protoReview.noData')" />
       <view v-else class="review">
-        <view class="badges"><StatusBadge :label="recruitment.publication.toUpperCase()" :tone="recruitment.publication === 'Published' ? 'positive' : recruitment.publication === 'Rejected' || recruitment.publication === 'Delisted' ? 'danger' : 'warning'" /><StatusBadge v-if="recruitment.revisionDraft" label="DRAFT ISOLATED" tone="warning" /></view>
-        <text class="team">{{ recruitment.name }}</text><text class="copy">{{ recruitment.publication === 'Published' ? 'The approved version is public; draft values remain isolated from public views.' : 'This recruitment stays absent from public lists and details.' }}</text>
-        <view v-if="recruitment.revisionDraft" class="versions"><view><text class="version__label">EFFECTIVE</text><text class="version__title">{{ recruitment.name }}</text><text class="version__copy">{{ recruitment.summary }}</text><text class="version__copy">{{ recruitment.capacity }} people · {{ recruitment.requiredSkills.join(', ') }}</text></view><view><text class="version__label">DRAFT</text><text class="version__title">{{ recruitment.revisionDraft.teamName }}</text><text class="version__copy">{{ recruitment.revisionDraft.summary }}</text><text class="version__copy">{{ recruitment.revisionDraft.capacity }} people · {{ recruitment.revisionDraft.requiredSkills.join(', ') }}</text></view></view>
-        <view v-if="canModerate" class="moderation"><text>Review decision</text><view><button class="reject" @click="moderate('Reject')">Reject Draft</button><button class="approve" @click="moderate('Approve')">Approve Draft</button></view></view>
-        <text v-else-if="recruitment.revisionDraft" class="captain-limit">{{ recruitment.publication === 'Rejected' ? 'Rejected draft retained for review history. The current captain must resubmit before another Admin decision.' : 'Current captain may inspect differences but cannot approve their own draft.' }}</text>
+        <view class="badges"><StatusBadge :label="tStatus(recruitment.publication, true)" :tone="recruitment.publication === 'Published' ? 'positive' : recruitment.publication === 'Rejected' || recruitment.publication === 'Delisted' ? 'danger' : 'warning'" /><StatusBadge v-if="recruitment.revisionDraft" :label="t('protoReview.draftIsolated')" tone="warning" /></view>
+        <text class="team">{{ recruitment.name }}</text><text class="copy">{{ recruitment.publication === 'Published' ? t('protoReview.publishedCopy') : t('protoReview.privateCopy') }}</text>
+        <view v-if="recruitment.revisionDraft" class="versions"><view><text class="version__label">{{ t('protoReview.effective') }}</text><text class="version__title">{{ recruitment.name }}</text><text class="version__copy">{{ recruitment.summary }}</text><text class="version__copy">{{ t('protoReview.people', { count: recruitment.capacity }) }} · {{ recruitment.requiredSkills.join(', ') }}</text></view><view><text class="version__label">{{ t('protoReview.draft') }}</text><text class="version__title">{{ recruitment.revisionDraft.teamName }}</text><text class="version__copy">{{ recruitment.revisionDraft.summary }}</text><text class="version__copy">{{ t('protoReview.people', { count: recruitment.revisionDraft.capacity }) }} · {{ recruitment.revisionDraft.requiredSkills.join(', ') }}</text></view></view>
+        <view v-if="canModerate" class="moderation"><text>{{ t('protoReview.reviewDecision') }}</text><view><button class="reject" @click="moderate('Reject')">{{ t('protoReview.rejectDraft') }}</button><button class="approve" @click="moderate('Approve')">{{ t('protoReview.approveDraft') }}</button></view></view>
+        <text v-else-if="recruitment.revisionDraft" class="captain-limit">{{ recruitment.publication === 'Rejected' ? t('protoReview.rejectedRetained') : t('protoReview.captainCannotApprove') }}</text>
       </view>
-      <button v-if="recruitment" class="public-check" @click="openPublicDetail">Open public view</button><text class="disclaimer">Prototype-only review: actor switching is not real authentication or server authorization.</text>
+      <button v-if="recruitment" class="public-check" @click="openPublicDetail">{{ t('protoReview.openPublicView') }}</button><text class="disclaimer">{{ t('protoReview.disclaimer') }}</text>
     </view><PersonaSwitcher :actors="actors" :selected-id="actorId" overlay :open="labOpen" @select="selectActor" @close="labOpen = false" /></view>
 </template>
 

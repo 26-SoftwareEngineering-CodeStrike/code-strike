@@ -14,6 +14,7 @@ import {
 } from '../api/moderation'
 import { api } from '../api/runtime'
 import { toElementFeedback } from '../api/error-feedback'
+import { formatLocaleDate, t, tAction, tKind, tStatus, type MessageKey } from '../i18n'
 import { usePage } from './use-page'
 
 interface ImageEntry {
@@ -22,10 +23,10 @@ interface ImageEntry {
   error?: string
 }
 
-const queues: { value: Queue; label: string }[] = [
-  { value: 'Content', label: 'Content' },
-  { value: 'Competition', label: 'Competition submissions' },
-  { value: 'Recruitment', label: 'Recruitments' },
+const queues: { value: Queue; labelKey: MessageKey }[] = [
+  { value: 'Content', labelKey: 'moderation.queueContent' },
+  { value: 'Competition', labelKey: 'moderation.queueCompetition' },
+  { value: 'Recruitment', labelKey: 'moderation.queueRecruitment' },
 ]
 
 const route = useRoute()
@@ -111,12 +112,12 @@ function summaryOf(row: Revision): string {
     const links = asStringList(p.links)
     if (links.length) return links[0]
     const count = imageIdsOf(p).length
-    return count ? `Image post (${count})` : 'Post revision'
+    return count ? t('moderation.imagePostSummary', { count }) : t('moderation.postRevision')
   }
-  if (row.kind === 'Comment') return asText(p.text).trim() || 'Comment revision'
-  if (row.kind === 'Competition') return asText(p.title).trim() || 'Competition submission'
+  if (row.kind === 'Comment') return asText(p.text).trim() || t('moderation.commentRevision')
+  if (row.kind === 'Competition') return asText(p.title).trim() || t('moderation.competitionSubmission')
   const parts = [asText(p.name).trim(), asText(p.summary).trim()].filter(Boolean)
-  return parts.join(' — ') || 'Recruitment revision'
+  return parts.join(' — ') || t('moderation.recruitmentRevision')
 }
 
 function subjectOf(row: Revision): string {
@@ -127,9 +128,7 @@ function subjectOf(row: Revision): string {
 }
 
 function formatDate(value: unknown): string {
-  if (typeof value !== 'string' || !value) return ''
-  const parsed = new Date(value)
-  return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleString()
+  return formatLocaleDate(value)
 }
 
 function formatSkills(payload: Payload): string {
@@ -149,37 +148,37 @@ function entriesFor(kind: RevisionKind, payload: Payload): { label: string; valu
     rows.push({ label, value: String(value) })
   }
   if (kind === 'Post') {
-    push('Author', payload.username)
-    push('Text', payload.text)
+    push(t('field.author'), payload.username)
+    push(t('field.text'), payload.text)
     const links = asStringList(payload.links)
-    if (links.length) push('Links', links.join('\n'))
-    push('Competition ID', payload.competitionId)
-    push('Likes / Favorites', payload.likes !== undefined ? `${payload.likes} / ${payload.favorites ?? 0}` : '')
-    push('Created', formatDate(payload.createdAt))
+    if (links.length) push(t('field.links'), links.join('\n'))
+    push(t('field.competitionId'), payload.competitionId)
+    push(t('field.likesFavorites'), payload.likes !== undefined ? `${payload.likes} / ${payload.favorites ?? 0}` : '')
+    push(t('field.created'), formatDate(payload.createdAt))
   } else if (kind === 'Comment') {
-    push('Author', payload.username)
-    push('Text', payload.text)
-    push('Post ID', payload.postId)
-    push('Parent comment', payload.parentId)
-    push('Created', formatDate(payload.createdAt))
+    push(t('field.author'), payload.username)
+    push(t('field.text'), payload.text)
+    push(t('field.postId'), payload.postId)
+    push(t('field.parentComment'), payload.parentId)
+    push(t('field.created'), formatDate(payload.createdAt))
   } else if (kind === 'Competition') {
-    push('Title', payload.title)
-    push('Category', payload.category)
-    push('Maximum team size', payload.maxTeamSize)
-    push('Registration deadline', formatDate(payload.registrationDeadline))
-    push('Description', payload.description)
-    push('Eligibility rules', payload.eligibilityRules)
-    push('Official source URL', payload.officialSourceUrl)
-    push('Cover image URL', payload.coverImage)
+    push(t('field.title'), payload.title)
+    push(t('field.category'), payload.category)
+    push(t('field.maxTeamSize'), payload.maxTeamSize)
+    push(t('field.registrationDeadline'), formatDate(payload.registrationDeadline))
+    push(t('field.description'), payload.description)
+    push(t('field.eligibilityRules'), payload.eligibilityRules)
+    push(t('field.officialSourceUrl'), payload.officialSourceUrl)
+    push(t('field.coverImageUrl'), payload.coverImage)
   } else {
-    push('Team name', payload.name)
-    push('Summary', payload.summary)
-    push('Capacity', payload.capacity)
-    push('Skills', formatSkills(payload))
-    push('Publication', payload.publication)
-    push('Recruitment switch', payload.recruitmentSwitch)
-    push('Lifecycle', payload.lifecycle)
-    push('Active members', payload.memberCount)
+    push(t('field.teamName'), payload.name)
+    push(t('field.summary'), payload.summary)
+    push(t('field.capacity'), payload.capacity)
+    push(t('field.skills'), formatSkills(payload))
+    push(t('field.publication'), payload.publication ? tStatus(payload.publication) : payload.publication)
+    push(t('field.recruitmentSwitch'), payload.recruitmentSwitch ? tStatus(payload.recruitmentSwitch) : payload.recruitmentSwitch)
+    push(t('field.lifecycle'), payload.lifecycle ? tStatus(payload.lifecycle) : payload.lifecycle)
+    push(t('field.activeMembers'), payload.memberCount)
   }
   return rows
 }
@@ -262,8 +261,13 @@ async function applyDecision(action: Action) {
   decisionError.value = ''
   try {
     await api.decide(detail.value, action, reason.value)
-    const past = action === 'Approve' ? 'approved' : action === 'Reject' ? 'rejected' : 'removed'
-    ElMessage.success(`${detail.value.kind} revision ${past}.`)
+    const key =
+      action === 'Approve'
+        ? 'moderation.decidedApproved'
+        : action === 'Reject'
+          ? 'moderation.decidedRejected'
+          : 'moderation.decidedRemoved'
+    ElMessage.success(t(key, { kind: tKind(detail.value.kind) }))
     submitting.value = false
     closeDialog()
     await refresh()
@@ -278,15 +282,15 @@ async function applyDecision(action: Action) {
   <el-card class="panel" shadow="never">
     <template #header>
       <div class="panel__header">
-        <h2>Moderation queue</h2>
+        <h2>{{ t('moderation.heading') }}</h2>
         <div class="toolbar">
-          <el-button :loading="loading" @click="refresh">Refresh</el-button>
+          <el-button :loading="loading" @click="refresh">{{ t('moderation.refresh') }}</el-button>
         </div>
       </div>
     </template>
 
     <div class="moderation-filters">
-      <div class="toolbar" role="group" aria-label="Moderation queue type">
+      <div class="toolbar" role="group" :aria-label="t('moderation.queueGroupAria')">
         <el-button
           v-for="item in queues"
           :key="item.value"
@@ -294,10 +298,10 @@ async function applyDecision(action: Action) {
           :plain="queue !== item.value"
           @click="selectFilters(item.value, status)"
         >
-          {{ item.label }}
+          {{ t(item.labelKey) }}
         </el-button>
       </div>
-      <div class="toolbar" role="group" aria-label="Revision status">
+      <div class="toolbar" role="group" :aria-label="t('moderation.statusGroupAria')">
         <el-button
           v-for="state in revisionStatuses"
           :key="state"
@@ -306,53 +310,53 @@ async function applyDecision(action: Action) {
           :plain="status !== state"
           @click="selectFilters(queue, state)"
         >
-          {{ state }}
+          {{ tStatus(state) }}
         </el-button>
       </div>
     </div>
 
     <el-alert v-if="error" :title="error" type="error" :closable="false" />
 
-    <el-table v-loading="loading" :data="items" row-key="revisionId" empty-text="No revisions in this queue">
-      <el-table-column label="Kind" width="130">
+    <el-table v-loading="loading" :data="items" row-key="revisionId" :empty-text="t('moderation.empty')">
+      <el-table-column :label="t('moderation.colKind')" width="130">
         <template #default="{ row }">
-          <el-tag effect="plain">{{ row.kind }}</el-tag>
+          <el-tag effect="plain">{{ tKind(row.kind) }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="Summary" min-width="260">
+      <el-table-column :label="t('moderation.colSummary')" min-width="260">
         <template #default="{ row }">
           <div class="summary-cell">{{ summaryOf(row) }}</div>
         </template>
       </el-table-column>
-      <el-table-column label="Author / target" min-width="150">
+      <el-table-column :label="t('moderation.colAuthorTarget')" min-width="150">
         <template #default="{ row }">{{ subjectOf(row) }}</template>
       </el-table-column>
-      <el-table-column label="Status" width="200">
+      <el-table-column :label="t('moderation.colStatus')" width="200">
         <template #default="{ row }">
           <div class="toolbar tag-list">
-            <el-tag :type="statusTagType(row.status)">{{ row.status }}</el-tag>
-            <el-tag v-if="row.removed" type="danger" effect="plain">Removed</el-tag>
-            <el-tag v-if="row.deleted" type="info" effect="plain">Deleted</el-tag>
+            <el-tag :type="statusTagType(row.status)">{{ tStatus(row.status) }}</el-tag>
+            <el-tag v-if="row.removed" type="danger" effect="plain">{{ t('moderation.removed') }}</el-tag>
+            <el-tag v-if="row.deleted" type="info" effect="plain">{{ t('moderation.deleted') }}</el-tag>
           </div>
         </template>
       </el-table-column>
-      <el-table-column label="Actions" width="120">
+      <el-table-column :label="t('moderation.colActions')" width="120">
         <template #default="{ row }">
-          <el-button link type="primary" @click="inspect(row)">Inspect</el-button>
+          <el-button link type="primary" @click="inspect(row)">{{ t('moderation.inspect') }}</el-button>
         </template>
       </el-table-column>
     </el-table>
 
     <div class="toolbar pager">
-      <el-button :disabled="loading || offsets.length === 1" @click="previous">Previous</el-button>
-      <span>Page {{ offsets.length }}</span>
-      <el-button :disabled="loading || nextOffset === null" @click="next">Next</el-button>
+      <el-button :disabled="loading || offsets.length === 1" @click="previous">{{ t('competitions.previous') }}</el-button>
+      <span>{{ t('competitions.page', { page: offsets.length }) }}</span>
+      <el-button :disabled="loading || nextOffset === null" @click="next">{{ t('competitions.next') }}</el-button>
     </div>
   </el-card>
 
   <el-dialog
     :model-value="dialogOpen"
-    :title="detail ? `Review ${detail.kind} revision` : 'Review revision'"
+    :title="detail ? t('moderation.reviewTitle', { kind: tKind(detail.kind) }) : t('moderation.reviewTitleDefault')"
     width="min(840px, 95vw)"
     :close-on-click-modal="false"
     :close-on-press-escape="!submitting"
@@ -363,24 +367,24 @@ async function applyDecision(action: Action) {
     <el-alert v-else-if="detailError" :title="detailError" type="error" :closable="false" />
     <div v-else-if="detail" class="revision-detail">
       <div class="toolbar tag-list">
-        <el-tag effect="plain">{{ detail.kind }}</el-tag>
-        <el-tag :type="statusTagType(detail.status)">{{ detail.status }}</el-tag>
-        <el-tag v-if="detail.removed" type="danger" effect="plain">Removed</el-tag>
-        <el-tag v-if="detail.deleted" type="info" effect="plain">Deleted</el-tag>
-        <span class="meta-id">Revision <code>{{ detail.revisionId }}</code></span>
-        <span class="meta-id">Target <code>{{ detail.targetId }}</code></span>
+        <el-tag effect="plain">{{ tKind(detail.kind) }}</el-tag>
+        <el-tag :type="statusTagType(detail.status)">{{ tStatus(detail.status) }}</el-tag>
+        <el-tag v-if="detail.removed" type="danger" effect="plain">{{ t('moderation.removed') }}</el-tag>
+        <el-tag v-if="detail.deleted" type="info" effect="plain">{{ t('moderation.deleted') }}</el-tag>
+        <span class="meta-id">{{ t('moderation.revisionLabel') }} <code>{{ detail.revisionId }}</code></span>
+        <span class="meta-id">{{ t('moderation.targetLabel') }} <code>{{ detail.targetId }}</code></span>
       </div>
 
       <el-alert
         v-if="detail.reason"
-        :title="`Recorded reason: ${detail.reason}`"
+        :title="t('moderation.recordedReason', { reason: detail.reason })"
         type="info"
         :closable="false"
       />
 
       <div class="revision-grid" :class="{ 'revision-grid--single': !detail.effective }">
         <section class="revision-panel revision-panel--proposed">
-          <h3>Proposed revision</h3>
+          <h3>{{ t('moderation.proposedHeading') }}</h3>
           <dl class="revision-fields">
             <template v-for="entry in entriesFor(detail.kind, detail.proposed)" :key="entry.label">
               <dt>{{ entry.label }}</dt>
@@ -389,20 +393,20 @@ async function applyDecision(action: Action) {
           </dl>
           <div v-if="imageIdsOf(detail.proposed).length" class="revision-images">
             <div v-for="(id, index) in imageIdsOf(detail.proposed)" :key="id" class="revision-image-item">
-              <span v-if="images[id]?.loading" class="meta-id">Loading image {{ index + 1 }}…</span>
+              <span v-if="images[id]?.loading" class="meta-id">{{ t('moderation.loadingImage', { index: index + 1 }) }}</span>
               <el-alert v-else-if="images[id]?.error" :title="images[id].error" type="error" :closable="false" />
               <img
                 v-else-if="images[id]?.url"
                 class="revision-thumb"
                 :src="images[id].url"
-                :alt="`Proposed image ${index + 1}`"
+                :alt="t('moderation.proposedImageAlt', { index: index + 1 })"
               />
             </div>
           </div>
         </section>
 
         <section v-if="detail.effective" class="revision-panel revision-panel--effective">
-          <h3>Currently effective</h3>
+          <h3>{{ t('moderation.effectiveHeading') }}</h3>
           <dl class="revision-fields">
             <template v-for="entry in entriesFor(detail.kind, detail.effective)" :key="entry.label">
               <dt>{{ entry.label }}</dt>
@@ -411,13 +415,13 @@ async function applyDecision(action: Action) {
           </dl>
           <div v-if="imageIdsOf(detail.effective).length" class="revision-images">
             <div v-for="(id, index) in imageIdsOf(detail.effective)" :key="id" class="revision-image-item">
-              <span v-if="images[id]?.loading" class="meta-id">Loading image {{ index + 1 }}…</span>
+              <span v-if="images[id]?.loading" class="meta-id">{{ t('moderation.loadingImage', { index: index + 1 }) }}</span>
               <el-alert v-else-if="images[id]?.error" :title="images[id].error" type="error" :closable="false" />
               <img
                 v-else-if="images[id]?.url"
                 class="revision-thumb"
                 :src="images[id].url"
-                :alt="`Effective image ${index + 1}`"
+                :alt="t('moderation.effectiveImageAlt', { index: index + 1 })"
               />
             </div>
           </div>
@@ -425,11 +429,11 @@ async function applyDecision(action: Action) {
       </div>
 
       <section v-if="detail.history?.length" class="revision-history">
-        <h3>Revision history</h3>
+        <h3>{{ t('moderation.historyHeading') }}</h3>
         <ul>
           <li v-for="item in detail.history" :key="item.revisionId">
             <code>{{ item.revisionId }}</code>
-            <el-tag size="small" :type="statusTagType(item.status)">{{ item.status }}</el-tag>
+            <el-tag size="small" :type="statusTagType(item.status)">{{ tStatus(item.status) }}</el-tag>
             <span>{{ formatDate(item.createdAt) }}</span>
           </li>
         </ul>
@@ -438,20 +442,20 @@ async function applyDecision(action: Action) {
       <section v-if="availableActions.length" class="decision-box">
         <el-form label-position="top" :disabled="submitting" @submit.prevent>
           <el-form-item
-            :label="needsReasonForNegative ? 'Review reason (required for Reject or Remove)' : 'Review reason (optional)'"
+            :label="needsReasonForNegative ? t('moderation.reasonRequiredLabel') : t('moderation.reasonOptionalLabel')"
           >
             <el-input
               v-model="reason"
               type="textarea"
               :rows="2"
               maxlength="1000"
-              placeholder="Enter moderation notes or reason"
+              :placeholder="t('moderation.reasonPlaceholder')"
             />
           </el-form-item>
         </el-form>
         <el-alert v-if="decisionError" :title="decisionError" type="error" :closable="false" />
         <div class="toolbar form-actions">
-          <el-button :disabled="submitting" @click="closeDialog">Close</el-button>
+          <el-button :disabled="submitting" @click="closeDialog">{{ t('moderation.close') }}</el-button>
           <el-button
             v-for="action in availableActions"
             :key="action"
@@ -459,19 +463,19 @@ async function applyDecision(action: Action) {
             :loading="submitting"
             @click="applyDecision(action)"
           >
-            {{ action }}
+            {{ tAction(action) }}
           </el-button>
         </div>
       </section>
 
       <template v-else>
         <el-alert
-          title="No further moderation actions are available for this revision."
+          :title="t('moderation.noActions')"
           type="info"
           :closable="false"
         />
         <div class="toolbar form-actions">
-          <el-button @click="closeDialog">Close</el-button>
+          <el-button @click="closeDialog">{{ t('moderation.close') }}</el-button>
         </div>
       </template>
     </div>

@@ -3,6 +3,7 @@ import { onLoad, onShow } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
 import type { PrototypeActor, RecruitmentManagementView } from '@codestrike/contracts'
 import { createStudentApiClient } from '../../api/client'
+import { t, tFeedback, tStatus } from '../../i18n/index'
 import CsBottomNav from '../../components/CsBottomNav.vue'
 import CsHeader from '../../components/CsHeader.vue'
 import PersonaSwitcher from '../../components/PersonaSwitcher.vue'
@@ -55,7 +56,7 @@ async function selectActor(id: string) { const result = await api.selectPrototyp
 async function loadManagement() {
   loading.value = true; errorMessage.value = ''
   const result = await api.getRecruitmentManagement(teamId.value)
-  if (result.ok && result.data) { model.value = result.data; seedDraft(result.data) } else { model.value = null; errorMessage.value = result.message }
+  if (result.ok && result.data) { model.value = result.data; seedDraft(result.data) } else { model.value = null; errorMessage.value = tFeedback(result.message, result.code) }
   loading.value = false
 }
 function seedDraft(value: RecruitmentManagementView) {
@@ -64,31 +65,31 @@ function seedDraft(value: RecruitmentManagementView) {
 }
 function toggleSkill(skill: string) { draftSkills.value = draftSkills.value.includes(skill) ? draftSkills.value.filter((item) => item !== skill) : [...draftSkills.value, skill] }
 function selectCapacity(event: { detail: { value: string } }) { draftCapacity.value = capacityOptions.value[Number(event.detail.value)] }
-async function changeSwitch(value: 'Open' | 'Closed') { const result = await api.setRecruitmentSwitch(teamId.value, value); feedback.value = result.message; if (result.ok && result.data) { model.value = result.data; seedDraft(result.data) } }
+async function changeSwitch(value: 'Open' | 'Closed') { const result = await api.setRecruitmentSwitch(teamId.value, value); feedback.value = tFeedback(result.message, result.code); if (result.ok && result.data) { model.value = result.data; seedDraft(result.data) } }
 function submitRevision() {
-  uni.showModal({ title: 'Submit recruitment version?', content: model.value?.publication === 'Published' ? 'The entire public recruitment will be Delisted immediately. Effective values stay unchanged until review approval.' : 'This version will remain private while review is Pending.', success: async (modal) => {
+  uni.showModal({ title: t('teamRec.modalTitle'), content: model.value?.publication === 'Published' ? t('teamRec.modalPublished') : t('teamRec.modalPrivate'), success: async (modal) => {
     if (!modal.confirm) return
     const result = await api.submitRecruitmentRevision(teamId.value, { teamName: draftName.value, summary: draftSummary.value, capacity: draftCapacity.value, requiredSkills: draftSkills.value })
-    feedback.value = result.message; if (result.ok && result.data) { model.value = result.data; seedDraft(result.data) }
+    feedback.value = tFeedback(result.message, result.code); if (result.ok && result.data) { model.value = result.data; seedDraft(result.data) }
   } })
 }
 function openReview() { uni.navigateTo({ url: `/pages/prototype/recruitment-review?id=${teamId.value}` }) }
 </script>
 
 <template>
-  <view class="page-shell"><CsHeader back :demo="personaAvailable" eyebrow="Team recruitment" title="Manage recruitment" @demo="labOpen = true" />
+  <view class="page-shell"><CsHeader back :demo="personaAvailable" :eyebrow="t('teamRec.eyebrow')" :title="t('teamRec.title')" @demo="labOpen = true" />
     <view class="content">
       <text v-if="feedback" class="feedback">{{ feedback }}</text>
-      <StatePanel v-if="loading" title="Loading recruitment controls" message="Rechecking current captain scope and effective team state." />
-      <StatePanel v-else-if="errorMessage || !model" title="Captain access denied" :message="errorMessage || 'Recruitment unavailable.'" />
+      <StatePanel v-if="loading" :title="t('teamRec.loadingTitle')" :message="t('teamRec.loadingMsg')" />
+      <StatePanel v-else-if="errorMessage || !model" :title="t('teamRec.deniedTitle')" :message="errorMessage || t('teamRec.unavailable')" />
       <template v-else>
-        <view class="state-card"><view class="badges"><StatusBadge :label="model.publication.toUpperCase()" :tone="model.publication === 'Published' ? 'positive' : model.publication === 'Rejected' || model.publication === 'Delisted' ? 'danger' : 'warning'" /><StatusBadge :label="`SWITCH ${model.recruitmentSwitch.toUpperCase()}`" :tone="model.recruitmentSwitch === 'Open' ? 'positive' : 'warning'" /><StatusBadge :label="model.lifecycle.toUpperCase()" :tone="model.lifecycle === 'Active' ? 'positive' : 'danger'" /></view><text class="state-card__title">{{ model.competitionTitle }}</text><text class="state-card__copy">{{ model.memberCount }} active members · competition maximum {{ model.competitionMaximumTeamSize }}. Manual closure blocks fresh applications only.</text><view class="switch-actions"><button :class="{ active: model.recruitmentSwitch === 'Open' }" @click="changeSwitch('Open')">Open applications</button><button :class="{ active: model.recruitmentSwitch === 'Closed' }" @click="changeSwitch('Closed')">Close applications</button></view></view>
+        <view class="state-card"><view class="badges"><StatusBadge :label="tStatus(model.publication, true)" :tone="model.publication === 'Published' ? 'positive' : model.publication === 'Rejected' || model.publication === 'Delisted' ? 'danger' : 'warning'" /><StatusBadge :label="t('teamRec.switchBadge', { state: tStatus(model.recruitmentSwitch, true) })" :tone="model.recruitmentSwitch === 'Open' ? 'positive' : 'warning'" /><StatusBadge :label="tStatus(model.lifecycle, true)" :tone="model.lifecycle === 'Active' ? 'positive' : 'danger'" /></view><text class="state-card__title">{{ model.competitionTitle }}</text><text class="state-card__copy">{{ t('teamRec.stateCopy', { count: model.memberCount, max: model.competitionMaximumTeamSize }) }}</text><view class="switch-actions"><button :class="{ active: model.recruitmentSwitch === 'Open' }" @click="changeSwitch('Open')">{{ t('teamRec.openApps') }}</button><button :class="{ active: model.recruitmentSwitch === 'Closed' }" @click="changeSwitch('Closed')">{{ t('teamRec.closeApps') }}</button></view></view>
 
-        <view class="version-card effective"><text class="version-card__label">EFFECTIVE SETTINGS</text><text class="version-card__title">{{ model.effective.teamName }}</text><text class="version-card__copy">{{ model.effective.summary }}</text><text class="version-card__meta">{{ model.effective.capacity }} people · {{ model.effective.requiredSkills.join(', ') }}</text></view>
-        <view v-if="model.draft" class="version-card draft"><text class="version-card__label">PENDING / REJECTED DRAFT</text><text class="version-card__title">{{ model.draft.teamName }}</text><text class="version-card__copy">{{ model.draft.summary }}</text><text class="version-card__meta">{{ model.draft.capacity }} people · {{ model.draft.requiredSkills.join(', ') }}</text><text class="draft-note">Draft values do not replace the approved settings until this exact version passes review.</text><button v-if="personaAvailable" class="review-link" @click="openReview">Open isolated design review</button></view>
+        <view class="version-card effective"><text class="version-card__label">{{ t('teamRec.effectiveLabel') }}</text><text class="version-card__title">{{ model.effective.teamName }}</text><text class="version-card__copy">{{ model.effective.summary }}</text><text class="version-card__meta">{{ t('teamCreate.people', { count: model.effective.capacity }) }} · {{ model.effective.requiredSkills.join(', ') }}</text></view>
+        <view v-if="model.draft" class="version-card draft"><text class="version-card__label">{{ t('teamRec.draftLabel') }}</text><text class="version-card__title">{{ model.draft.teamName }}</text><text class="version-card__copy">{{ model.draft.summary }}</text><text class="version-card__meta">{{ t('teamCreate.people', { count: model.draft.capacity }) }} · {{ model.draft.requiredSkills.join(', ') }}</text><text class="draft-note">{{ t('teamRec.draftNote') }}</text><button v-if="personaAvailable" class="review-link" @click="openReview">{{ t('teamRec.openDesignReview') }}</button></view>
 
-        <view class="editor"><text class="editor__heading">{{ model.publication === 'Private' || model.publication === 'Rejected' ? 'Prepare recruitment submission' : 'Prepare a revision' }}</text><text class="label">TEAM NAME</text><input v-model="draftName" class="input" maxlength="60" /><text class="label field">SUMMARY</text><textarea v-model="draftSummary" class="textarea" maxlength="300" /><text class="label field">MAXIMUM TOTAL MEMBERS</text><picker :range="capacityOptions" :value="capacityOptions.indexOf(draftCapacity)" @change="selectCapacity"><view class="input picker">{{ draftCapacity }} people <text>⌄</text></view></picker><text class="hint">Cannot be below {{ model.memberCount }} active members or above {{ model.competitionMaximumTeamSize }}.</text><text class="label field">REQUIRED SKILL TAGS</text><view class="skills"><button v-for="skill in skillOptions" :key="skill" :class="{ active: draftSkills.includes(skill) }" @click="toggleSkill(skill)">{{ skill }}</button></view><button class="submit" :disabled="model.publication === 'Pending' || model.publication === 'Delisted'" @click="submitRevision">{{ model.publication === 'Pending' || model.publication === 'Delisted' ? 'Version already under review' : 'Submit for Review' }}</button></view>
-        <text class="disclaimer">Submitted changes remain separate from the approved version until review is complete.</text>
+        <view class="editor"><text class="editor__heading">{{ model.publication === 'Private' || model.publication === 'Rejected' ? t('teamRec.prepareSubmission') : t('teamRec.prepareRevision') }}</text><text class="label">{{ t('teamRec.teamName') }}</text><input v-model="draftName" class="input" maxlength="60" /><text class="label field">{{ t('teamRec.summary') }}</text><textarea v-model="draftSummary" class="textarea" maxlength="300" /><text class="label field">{{ t('teamRec.maxMembers') }}</text><picker :range="capacityOptions" :value="capacityOptions.indexOf(draftCapacity)" @change="selectCapacity"><view class="input picker">{{ t('teamCreate.people', { count: draftCapacity }) }} <text>⌄</text></view></picker><text class="hint">{{ t('teamRec.capacityHint', { min: model.memberCount, max: model.competitionMaximumTeamSize }) }}</text><text class="label field">{{ t('teamRec.requiredSkills') }}</text><view class="skills"><button v-for="skill in skillOptions" :key="skill" :class="{ active: draftSkills.includes(skill) }" @click="toggleSkill(skill)">{{ skill }}</button></view><button class="submit" :disabled="model.publication === 'Pending' || model.publication === 'Delisted'" @click="submitRevision">{{ model.publication === 'Pending' || model.publication === 'Delisted' ? t('teamRec.underReview') : t('teamRec.submitForReview') }}</button></view>
+        <text class="disclaimer">{{ t('teamRec.disclaimer') }}</text>
       </template>
     </view><PersonaSwitcher v-if="personaAvailable" :actors="actors" :selected-id="actorId" overlay :open="labOpen" @select="selectActor" @close="labOpen = false" /><CsBottomNav active="Teams" /></view>
 </template>

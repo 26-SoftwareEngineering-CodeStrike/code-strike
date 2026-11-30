@@ -5,6 +5,7 @@ import type { ProfileDto, SkillDto } from '@codestrike/contracts'
 import { createStudentApiClient } from '../../api/client'
 import { toStatePanel } from '../../api/error-presentation'
 import { sessionUser } from '../../api/session'
+import { locale, t, tRole, type MessageKey } from '../../i18n/index'
 import CsBottomNav from '../../components/CsBottomNav.vue'
 import CsHeader from '../../components/CsHeader.vue'
 import StatePanel from '../../components/StatePanel.vue'
@@ -31,20 +32,23 @@ const qqId = ref('')
 const mbti = ref('')
 const hobbies = ref('')
 
-const MISSING_LABELS: Record<string, string> = {
-  name: 'Name',
-  college: 'College',
-  major: 'Major',
-  academicYear: 'Academic year',
-  sex: 'Sex',
-  briefCv: 'Brief CV',
-  skills: 'Skill tags',
-  contact: 'Contact (WeChat or QQ)',
+const MISSING_LABEL_KEYS: Record<string, MessageKey> = {
+  name: 'profile.name',
+  college: 'profile.college',
+  major: 'profile.major',
+  academicYear: 'profile.academicYear',
+  sex: 'profile.sex',
+  briefCv: 'profile.briefCv',
+  skills: 'profile.skillsHeading',
+  contact: 'profile.contactMissing',
 }
 
 const missingLabels = computed(() =>
-  (profile.value?.missingFields ?? []).map((field) => MISSING_LABELS[field] ?? field),
+  (profile.value?.missingFields ?? []).map((field) =>
+    MISSING_LABEL_KEYS[field] ? t(MISSING_LABEL_KEYS[field]) : field,
+  ),
 )
+const missingSeparator = computed(() => (locale.value === 'zh-CN' ? '、' : ', '))
 const signedIn = computed(() => sessionUser.value !== null)
 
 onShow(load)
@@ -116,8 +120,8 @@ async function save() {
     const saved = await api.getProfile()
     applyProfile(saved)
     notice.value = saved.complete
-      ? 'Profile saved. Every required field is present.'
-      : 'Profile saved. Some required fields are still missing.'
+      ? t('profile.savedComplete')
+      : t('profile.savedIncomplete')
     noticeFailed.value = !saved.complete
   } catch (error) {
     const panel = toStatePanel(error)
@@ -154,20 +158,20 @@ function openNotifications() {
 
 <template>
   <view class="page-shell">
-    <CsHeader eyebrow="Account" title="My profile" />
+    <CsHeader :eyebrow="t('profile.eyebrow')" :title="t('profile.title')" />
     <view class="content">
-      <StatePanel v-if="loading" title="Loading your profile" message="Reading your account from CodeStrike." />
+      <StatePanel v-if="loading" :title="t('profile.loadingTitle')" :message="t('profile.loadingMsg')" />
 
       <template v-else-if="!signedIn">
         <view class="intro">
-          <text class="intro__title">Sign in to continue</text>
-          <text class="intro__copy">Your profile, planner and team memberships belong to one account.</text>
+          <text class="intro__title">{{ t('profile.signInTitle') }}</text>
+          <text class="intro__copy">{{ t('profile.signInCopy') }}</text>
         </view>
         <view class="form-card">
-          <text class="form-heading">Account</text>
-          <text class="copy">Sign in with the username you registered, or create a new account to join a competition.</text>
-          <button class="primary" @click="openLogin">Sign in</button>
-          <button class="secondary" @click="openRegister">Create an account</button>
+          <text class="form-heading">{{ t('profile.accountHeading') }}</text>
+          <text class="copy">{{ t('profile.accountCopy') }}</text>
+          <button class="primary" @click="openLogin">{{ t('common.signIn') }}</button>
+          <button class="secondary" @click="openRegister">{{ t('login.createAccount') }}</button>
         </view>
       </template>
 
@@ -176,22 +180,22 @@ function openNotifications() {
           <view class="identity__mark"><text>CS</text></view>
           <view class="identity__copy">
             <text class="identity__name">{{ sessionUser?.username }}</text>
-            <text class="identity__role">{{ sessionUser?.role }} account</text>
+            <text class="identity__role">{{ t('profile.roleAccount', { role: tRole(sessionUser?.role || '') }) }}</text>
           </view>
-          <button v-if="api.notifications" class="identity__inbox" @click="openNotifications">Notifications</button>
+          <button v-if="api.notifications" class="identity__inbox" @click="openNotifications">{{ t('profile.notifications') }}</button>
         </view>
 
         <view v-if="profile && !profile.complete" class="notice">
-          <text class="notice__title">Profile is not complete yet</text>
-          <text class="notice__copy">Add {{ missingLabels.join(', ') }} to unlock applications, posts and team creation.</text>
+          <text class="notice__title">{{ t('profile.incompleteTitle') }}</text>
+          <text class="notice__copy">{{ t('profile.incompleteCopy', { fields: missingLabels.join(missingSeparator) }) }}</text>
         </view>
         <view v-else-if="profile" class="notice notice--ready">
-          <text class="notice__title">Profile is complete</text>
-          <text class="notice__copy">You can apply to teams, post in communities and create a team.</text>
+          <text class="notice__title">{{ t('profile.completeTitle') }}</text>
+          <text class="notice__copy">{{ t('profile.completeCopy') }}</text>
         </view>
 
         <view v-if="errorMessage" class="feedback">
-          <text class="feedback__title">{{ errorTitle || 'Something went wrong' }}</text>
+          <text class="feedback__title">{{ errorTitle || t('common.somethingWrong') }}</text>
           <text class="feedback__copy">{{ errorMessage }}</text>
         </view>
         <view v-if="notice" class="feedback" :class="{ success: !noticeFailed }">
@@ -199,45 +203,45 @@ function openNotifications() {
         </view>
 
         <view class="form-card">
-          <text class="form-heading">Your details</text>
-          <text class="label">Name</text>
-          <input v-model="name" class="input" maxlength="100" placeholder="Your real name" />
-          <text class="label field">College</text>
-          <input v-model="college" class="input" maxlength="200" placeholder="Your college or school" />
-          <text class="label field">Major</text>
-          <input v-model="major" class="input" maxlength="200" placeholder="Your major" />
-          <text class="label field">Academic year</text>
-          <input v-model="academicYear" class="input" maxlength="40" placeholder="e.g. 2026" />
-          <text class="label field">Sex</text>
-          <input v-model="sex" class="input" maxlength="30" placeholder="Optional for your cohort" />
-          <text class="label field">Brief CV</text>
-          <textarea v-model="briefCv" class="textarea" maxlength="2000" placeholder="A short introduction a captain can read." />
-          <text class="label field">WeChat ID</text>
-          <input v-model="wechatId" class="input" maxlength="100" placeholder="Needed with a QQ ID for contact" />
-          <text class="label field">QQ ID</text>
-          <input v-model="qqId" class="input" maxlength="100" placeholder="Needed with a WeChat ID for contact" />
-          <text class="label field">MBTI</text>
-          <input v-model="mbti" class="input" maxlength="4" placeholder="Optional, for example INFJ" />
-          <text class="label field">Hobbies</text>
-          <input v-model="hobbies" class="input" maxlength="200" placeholder="Optional" />
+          <text class="form-heading">{{ t('profile.detailsHeading') }}</text>
+          <text class="label">{{ t('profile.name') }}</text>
+          <input v-model="name" class="input" maxlength="100" :placeholder="t('profile.namePlaceholder')" />
+          <text class="label field">{{ t('profile.college') }}</text>
+          <input v-model="college" class="input" maxlength="200" :placeholder="t('profile.collegePlaceholder')" />
+          <text class="label field">{{ t('profile.major') }}</text>
+          <input v-model="major" class="input" maxlength="200" :placeholder="t('profile.majorPlaceholder')" />
+          <text class="label field">{{ t('profile.academicYear') }}</text>
+          <input v-model="academicYear" class="input" maxlength="40" :placeholder="t('profile.academicYearPlaceholder')" />
+          <text class="label field">{{ t('profile.sex') }}</text>
+          <input v-model="sex" class="input" maxlength="30" :placeholder="t('profile.sexPlaceholder')" />
+          <text class="label field">{{ t('profile.briefCv') }}</text>
+          <textarea v-model="briefCv" class="textarea" maxlength="2000" :placeholder="t('profile.briefCvPlaceholder')" />
+          <text class="label field">{{ t('profile.wechatId') }}</text>
+          <input v-model="wechatId" class="input" maxlength="100" :placeholder="t('profile.wechatPlaceholder')" />
+          <text class="label field">{{ t('profile.qqId') }}</text>
+          <input v-model="qqId" class="input" maxlength="100" :placeholder="t('profile.qqPlaceholder')" />
+          <text class="label field">{{ t('profile.mbti') }}</text>
+          <input v-model="mbti" class="input" maxlength="4" :placeholder="t('profile.mbtiPlaceholder')" />
+          <text class="label field">{{ t('profile.hobbies') }}</text>
+          <input v-model="hobbies" class="input" maxlength="200" :placeholder="t('profile.hobbiesPlaceholder')" />
         </view>
 
         <view class="form-card">
-          <text class="form-heading">Skill tags</text>
-          <text class="copy">Pick tags from the catalog the administrators maintain. New tags are added by the team.</text>
+          <text class="form-heading">{{ t('profile.skillsHeading') }}</text>
+          <text class="copy">{{ t('profile.skillsCopy') }}</text>
           <view v-if="catalog.length === 0" class="empty">
-            <text class="empty__title">The catalog is empty</text>
-            <text class="empty__copy">No skill tags are published yet. Ask an administrator to add the first one.</text>
+            <text class="empty__title">{{ t('profile.catalogEmptyTitle') }}</text>
+            <text class="empty__copy">{{ t('profile.catalogEmptyCopy') }}</text>
           </view>
           <view v-else class="skills">
             <button v-for="skill in catalog" :key="skill.id" :class="{ active: selectedSkillIds.includes(skill.id) }" @click="toggleSkill(skill.id)">{{ skill.name }}</button>
           </view>
-          <text v-if="selectedSkillIds.length > 0" class="hint">{{ selectedSkillIds.length }} selected</text>
+          <text v-if="selectedSkillIds.length > 0" class="hint">{{ t('profile.selectedCount', { count: selectedSkillIds.length }) }}</text>
         </view>
 
         <view class="actions">
-          <button class="primary" :disabled="saving" @click="save">{{ saving ? 'Saving…' : 'Save profile' }}</button>
-          <button class="secondary" @click="signOut">Sign out</button>
+          <button class="primary" :disabled="saving" @click="save">{{ saving ? t('common.saving') : t('profile.saveButton') }}</button>
+          <button class="secondary" @click="signOut">{{ t('common.signOut') }}</button>
         </view>
       </template>
     </view>

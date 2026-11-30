@@ -4,6 +4,7 @@ import { computed, ref } from 'vue'
 import type { PlannerItemType } from '@codestrike/contracts'
 import { createStudentApiClient } from '../../api/client'
 import { todayLocalIso } from '../../api/planner'
+import { t, tFeedback } from '../../i18n/index'
 import CsHeader from '../../components/CsHeader.vue'
 
 const api = createStudentApiClient()
@@ -20,7 +21,7 @@ const feedback = ref('')
 const feedbackError = ref(false)
 const saving = ref(false)
 const repeats = Array.from({ length: 12 }, (_, index) => index + 1)
-const heading = computed(() => (type.value === 'TimedPlan' ? 'Timed Plan' : 'To-do'))
+const heading = computed(() => (type.value === 'TimedPlan' ? t('plannerItem.timedPlan') : t('plannerItem.todo')))
 
 onLoad((options) => {
   if (options?.type === 'Todo') type.value = 'Todo'
@@ -66,7 +67,7 @@ async function save() {
       deadline: type.value === 'Todo' && deadline.value ? deadline.value : undefined,
       repeatCount: repeats[repeatIndex.value],
     })
-    feedback.value = result.message
+    feedback.value = tFeedback(result.message, result.code)
     feedbackError.value = !result.ok
   } finally {
     saving.value = false
@@ -75,24 +76,24 @@ async function save() {
 </script>
 
 <template>
-  <view class="page-shell"><CsHeader back eyebrow="Planner" :title="heading" />
+  <view class="page-shell"><CsHeader back :eyebrow="t('course.eyebrow')" :title="heading" />
     <view class="content">
-      <view class="intro"><text class="intro__title">{{ type === 'TimedPlan' ? 'Schedule focused time' : 'Add a flexible to-do' }}</text><text class="intro__copy">{{ type === 'TimedPlan' ? 'Choose a start and end time for this plan.' : 'Keep it on an assigned date and add a deadline only when needed.' }}</text></view>
-      <view class="type-switch"><button :class="{ active: type === 'TimedPlan' }" @click="pickType('TimedPlan')">Timed Plan</button><button :class="{ active: type === 'Todo' }" @click="pickType('Todo')">To-do</button></view>
-      <view class="notice">Overlaps are allowed. This planner does not create notifications or reminders.</view>
+      <view class="intro"><text class="intro__title">{{ type === 'TimedPlan' ? t('plannerItem.timedIntroTitle') : t('plannerItem.todoIntroTitle') }}</text><text class="intro__copy">{{ type === 'TimedPlan' ? t('plannerItem.timedIntroCopy') : t('plannerItem.todoIntroCopy') }}</text></view>
+      <view class="type-switch"><button :class="{ active: type === 'TimedPlan' }" @click="pickType('TimedPlan')">{{ t('plannerItem.timedPlan') }}</button><button :class="{ active: type === 'Todo' }" @click="pickType('Todo')">{{ t('plannerItem.todo') }}</button></view>
+      <view class="notice">{{ t('plannerItem.notice') }}</view>
       <view class="form">
-        <text class="label">Title</text><input v-model="title" placeholder="Required title" />
-        <template v-if="personaAvailable || type === 'Todo'"><text class="label">Description · Optional</text><textarea v-model="description" placeholder="Add a short private note" /></template>
-        <text class="label">Assigned date</text><picker mode="date" :value="assignedDate" @change="pickDate"><view class="input">{{ assignedDate }}</view></picker>
-        <template v-if="type === 'TimedPlan'"><view class="split"><view><text class="label">Start time</text><picker mode="time" :value="startTime" @change="pickStartTime"><view class="input">{{ startTime }}</view></picker></view><view><text class="label">End time</text><picker mode="time" :value="endTime" @change="pickEndTime"><view class="input">{{ endTime }}</view></picker></view></view></template>
+        <text class="label">{{ t('plannerItem.title') }}</text><input v-model="title" :placeholder="t('plannerItem.titlePlaceholder')" />
+        <template v-if="personaAvailable || type === 'Todo'"><text class="label">{{ t('plannerItem.description') }}</text><textarea v-model="description" :placeholder="t('plannerItem.descriptionPlaceholder')" /></template>
+        <text class="label">{{ t('plannerItem.assignedDate') }}</text><picker mode="date" :value="assignedDate" @change="pickDate"><view class="input">{{ assignedDate }}</view></picker>
+        <template v-if="type === 'TimedPlan'"><view class="split"><view><text class="label">{{ t('plannerItem.startTime') }}</text><picker mode="time" :value="startTime" @change="pickStartTime"><view class="input">{{ startTime }}</view></picker></view><view><text class="label">{{ t('plannerItem.endTime') }}</text><picker mode="time" :value="endTime" @change="pickEndTime"><view class="input">{{ endTime }}</view></picker></view></view></template>
         <template v-else>
-          <text class="label">Deadline · Optional</text>
-          <picker mode="date" :value="deadline || assignedDate" @change="pickDeadline"><view class="input">{{ deadline || 'No deadline' }}</view></picker>
-          <button v-if="deadline" class="clear-deadline" @click="deadline = ''">Clear deadline</button>
-          <text class="hint">Without a deadline, this to-do remains on its assigned date.</text>
+          <text class="label">{{ t('plannerItem.deadline') }}</text>
+          <picker mode="date" :value="deadline || assignedDate" @change="pickDeadline"><view class="input">{{ deadline || t('plannerItem.noDeadline') }}</view></picker>
+          <button v-if="deadline" class="clear-deadline" @click="deadline = ''">{{ t('plannerItem.clearDeadline') }}</button>
+          <text class="hint">{{ t('plannerItem.deadlineHint') }}</text>
         </template>
-        <text class="label">Weekly repeat</text><picker :range="repeats" :value="repeatIndex" @change="pickRepeat"><view class="input">{{ repeats[repeatIndex] }} occurrence(s)</view></picker>
-        <view class="actions"><button class="cancel" @click="cancel">Cancel</button><button class="save" :disabled="saving" @click="save">{{ saving ? 'Saving…' : `Save ${heading}` }}</button></view>
+        <text class="label">{{ t('plannerItem.weeklyRepeat') }}</text><picker :range="repeats" :value="repeatIndex" @change="pickRepeat"><view class="input">{{ t('plannerItem.occurrences', { count: repeats[repeatIndex] }) }}</view></picker>
+        <view class="actions"><button class="cancel" @click="cancel">{{ t('common.cancel') }}</button><button class="save" :disabled="saving" @click="save">{{ saving ? t('common.saving') : (type === 'TimedPlan' ? t('plannerItem.saveTimedPlan') : t('plannerItem.saveTodo')) }}</button></view>
       </view>
       <text v-if="feedback" class="feedback" :class="{ 'feedback--error': feedbackError }">{{ feedback }}</text>
     </view>

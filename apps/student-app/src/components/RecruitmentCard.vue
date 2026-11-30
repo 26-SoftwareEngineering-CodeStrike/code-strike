@@ -1,18 +1,22 @@
 <script setup lang="ts">
 import type { RecruitmentSummary } from '@codestrike/contracts'
+import { locale, t, tStatus } from '../i18n/index'
 import StatusBadge from './StatusBadge.vue'
 const props = defineProps<{ recruitment: RecruitmentSummary }>()
 defineEmits<{ (event: 'open', id: string): void }>()
-function availabilityLabel() { return ({ Open: 'Open', Full: 'Full', ManuallyClosed: 'Closed', RegistrationClosed: 'Registration closed', Delisted: 'Delisted' } as const)[props.recruitment.availability] }
+function availabilityLabel() {
+  if (locale.value === 'zh-CN') return tStatus(props.recruitment.availability)
+  return ({ Open: 'Open', Full: 'Full', ManuallyClosed: 'Closed', RegistrationClosed: 'Registration closed', Delisted: 'Delisted' } as const)[props.recruitment.availability]
+}
 function availabilityTone(): 'positive' | 'warning' | 'danger' | 'neutral' { if (props.recruitment.availability === 'Open') return 'positive'; if (props.recruitment.availability === 'Full') return 'danger'; return 'warning' }
 </script>
 
 <template>
   <button class="recruitment" @click="$emit('open', recruitment.id)">
-    <view class="recruitment__rail"><StatusBadge :label="availabilityLabel()" :tone="availabilityTone()" /><text class="recruitment__match">{{ recruitment.matchStatus === 'Matched' ? 'Skills overlap' : 'No skill overlap' }}</text></view>
+    <view class="recruitment__rail"><StatusBadge :label="availabilityLabel()" :tone="availabilityTone()" /><text class="recruitment__match">{{ recruitment.matchStatus === 'Matched' ? t('recCard.skillsOverlap') : t('recCard.noSkillOverlap') }}</text></view>
     <text class="recruitment__name">{{ recruitment.name }}</text><text class="recruitment__summary">{{ recruitment.summary }}</text>
     <view class="recruitment__skills"><text v-for="skill in recruitment.requiredSkills" :key="skill" class="skill">{{ skill }}</text></view>
-    <view class="recruitment__footer"><view><text class="recruitment__capacity">{{ recruitment.memberCount }}/{{ recruitment.capacity }} members</text><text class="recruitment__captain">Captain @{{ recruitment.captainUsername }}</text></view><text class="recruitment__arrow">›</text></view>
+    <view class="recruitment__footer"><view><text class="recruitment__capacity">{{ t('recCard.members', { count: recruitment.memberCount, capacity: recruitment.capacity }) }}</text><text class="recruitment__captain">{{ t('recCard.captain', { username: recruitment.captainUsername }) }}</text></view><text class="recruitment__arrow">›</text></view>
   </button>
 </template>
 

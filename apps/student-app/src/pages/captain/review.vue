@@ -3,6 +3,7 @@ import { onLoad, onShow } from '@dcloudio/uni-app'
 import { ref } from 'vue'
 import type { CaptainPendingApplication, PrototypeActor } from '@codestrike/contracts'
 import { createStudentApiClient } from '../../api/client'
+import { t, tFeedback } from '../../i18n/index'
 import CsBottomNav from '../../components/CsBottomNav.vue'
 import CsHeader from '../../components/CsHeader.vue'
 import PersonaSwitcher from '../../components/PersonaSwitcher.vue'
@@ -41,7 +42,7 @@ async function initialize() {
  */
 async function resolveCaptainTeam() {
   const result = await api.listMyTeams()
-  if (!result.ok || !result.data) { errorMessage.value = result.message; return }
+  if (!result.ok || !result.data) { errorMessage.value = tFeedback(result.message, result.code); return }
   targetTeamId.value = result.data.current.find((team) => team.membershipRole === 'Captain')?.id ?? ''
 }
 async function selectActor(id: string) {
@@ -55,39 +56,39 @@ async function selectActor(id: string) {
 }
 async function loadQueue() {
   loading.value = true; errorMessage.value = ''
-  if (!targetTeamId.value) { queue.value = []; errorMessage.value = 'Choose a team from My Teams before reviewing applications.'; loading.value = false; return }
+  if (!targetTeamId.value) { queue.value = []; errorMessage.value = t('captainReview.chooseTeam'); loading.value = false; return }
   const result = await api.listCaptainApplications(targetTeamId.value)
   if (result.ok) queue.value = result.data || []
-  else { queue.value = []; errorMessage.value = result.message }
+  else { queue.value = []; errorMessage.value = tFeedback(result.message, result.code) }
   loading.value = false
 }
 function process(item: CaptainPendingApplication, decision: 'approve' | 'reject') {
-  uni.showModal({ title: decision === 'approve' ? 'Approve applicant?' : 'Reject applicant?', content: decision === 'approve' ? 'Capacity, deadline, active membership and Pending status will be rechecked.' : 'The result remains in application history.', success: async (modal) => {
+  uni.showModal({ title: decision === 'approve' ? t('captainReview.approveTitle') : t('captainReview.rejectTitle'), content: decision === 'approve' ? t('captainReview.approveContent') : t('captainReview.rejectContent'), success: async (modal) => {
     if (!modal.confirm) return
     const result = decision === 'approve' ? await api.approveApplication(item.id) : await api.rejectApplication(item.id)
-    feedback.value = result.message; await loadQueue()
+    feedback.value = tFeedback(result.message, result.code); await loadQueue()
   } })
 }
 function openRevisionReview() { uni.navigateTo({ url: `/pages/prototype/recruitment-review?id=${targetTeamId.value}` }) }
 </script>
 
 <template>
-  <view class="page-shell"><CsHeader back :demo="personaAvailable" eyebrow="Team applications" title="Captain review" @demo="labOpen = true" />
+  <view class="page-shell"><CsHeader back :demo="personaAvailable" :eyebrow="t('captainReview.eyebrow')" :title="t('captainReview.title')" @demo="labOpen = true" />
     <view class="content">
       <text v-if="feedback" class="feedback">{{ feedback }}</text>
-      <StatePanel v-if="loading" title="Loading pending applications" message="Getting applications for this team." />
-      <StatePanel v-else-if="errorMessage" title="Captain access denied" :message="errorMessage" />
-      <StatePanel v-else-if="queue.length === 0" title="No Pending applications" message="Only active Pending records for the current captain's team appear here." />
+      <StatePanel v-if="loading" :title="t('captainReview.loadingTitle')" :message="t('captainReview.loadingMsg')" />
+      <StatePanel v-else-if="errorMessage" :title="t('captainReview.deniedTitle')" :message="errorMessage" />
+      <StatePanel v-else-if="queue.length === 0" :title="t('captainReview.emptyTitle')" :message="t('captainReview.emptyMsg')" />
       <view v-else class="queue">
-        <view class="privacy-note"><text class="privacy-note__title">Applicant privacy</text><text class="privacy-note__copy">Review only the profile information provided for this application. Contact details are not shared before admission.</text></view>
+        <view class="privacy-note"><text class="privacy-note__title">{{ t('captainReview.privacyTitle') }}</text><text class="privacy-note__copy">{{ t('captainReview.privacyCopy') }}</text></view>
         <view v-for="item in queue" :key="item.id" class="applicant-card">
-          <view class="applicant-card__top"><view><text class="eyebrow">{{ item.teamName }} · {{ item.submittedDate }}</text><text class="name" :class="{ 'name--not-matched': item.matchStatus === 'NotMatched' }">{{ item.applicant.name }}</text></view><text class="match" :class="{ mismatch: item.matchStatus === 'NotMatched' }">{{ item.matchStatus === 'NotMatched' ? 'NOT MATCHED' : 'MATCHED' }}</text></view>
-          <view class="fields"><view><text class="field__label">COLLEGE</text><text class="field__value">{{ item.applicant.college }}</text></view><view><text class="field__label">SEX</text><text class="field__value">{{ item.applicant.sex }}</text></view><view><text class="field__label">SKILL TAGS</text><view class="skills"><text v-for="skill in item.applicant.skillTags" :key="skill">{{ skill }}</text></view></view><view><text class="field__label">BRIEF CV</text><text class="field__value">{{ item.applicant.briefCv }}</text></view></view>
-          <text v-if="item.matchStatus === 'NotMatched'" class="advisory">No skill overlap. Manual approval remains available.</text>
-          <view class="actions"><button class="reject" @click="process(item, 'reject')">Reject</button><button class="approve" @click="process(item, 'approve')">Approve</button></view>
+          <view class="applicant-card__top"><view><text class="eyebrow">{{ item.teamName }} · {{ item.submittedDate }}</text><text class="name" :class="{ 'name--not-matched': item.matchStatus === 'NotMatched' }">{{ item.applicant.name }}</text></view><text class="match" :class="{ mismatch: item.matchStatus === 'NotMatched' }">{{ item.matchStatus === 'NotMatched' ? t('captainReview.notMatched') : t('captainReview.matched') }}</text></view>
+          <view class="fields"><view><text class="field__label">{{ t('captainReview.college') }}</text><text class="field__value">{{ item.applicant.college }}</text></view><view><text class="field__label">{{ t('captainReview.sex') }}</text><text class="field__value">{{ item.applicant.sex }}</text></view><view><text class="field__label">{{ t('captainReview.skillTags') }}</text><view class="skills"><text v-for="skill in item.applicant.skillTags" :key="skill">{{ skill }}</text></view></view><view><text class="field__label">{{ t('captainReview.briefCv') }}</text><text class="field__value">{{ item.applicant.briefCv }}</text></view></view>
+          <text v-if="item.matchStatus === 'NotMatched'" class="advisory">{{ t('captainReview.advisory') }}</text>
+          <view class="actions"><button class="reject" @click="process(item, 'reject')">{{ t('captainReview.reject') }}</button><button class="approve" @click="process(item, 'approve')">{{ t('captainReview.approve') }}</button></view>
         </view>
       </view>
-    </view><PersonaSwitcher v-if="personaAvailable" :actors="actors" :selected-id="actorId" overlay :open="labOpen" @select="selectActor" @close="labOpen = false"><template #tools><view v-if="targetTeamId === 'team-delta' && (actorId === 'captain-delta' || actorId === 'admin-reviewer')" class="review-lab"><text class="review-lab__label">Recruitment review</text><text class="review-lab__copy">Inspect this team's approved and proposed recruitment versions.</text><button @click="openRevisionReview">Inspect revision differences</button></view></template></PersonaSwitcher><CsBottomNav active="Teams" /></view>
+    </view><PersonaSwitcher v-if="personaAvailable" :actors="actors" :selected-id="actorId" overlay :open="labOpen" @select="selectActor" @close="labOpen = false"><template #tools><view v-if="targetTeamId === 'team-delta' && (actorId === 'captain-delta' || actorId === 'admin-reviewer')" class="review-lab"><text class="review-lab__label">{{ t('captainReview.labLabel') }}</text><text class="review-lab__copy">{{ t('captainReview.labCopy') }}</text><button @click="openRevisionReview">{{ t('captainReview.labButton') }}</button></view></template></PersonaSwitcher><CsBottomNav active="Teams" /></view>
 </template>
 
 <style scoped>

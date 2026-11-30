@@ -5,6 +5,7 @@ import type { CompetitionDetailDto } from '@codestrike/contracts'
 import type { CompetitionFields } from '../api/client'
 import { api } from '../api/runtime'
 import { toElementFeedback } from '../api/error-feedback'
+import { t } from '../i18n'
 
 const props = defineProps<{ record: CompetitionDetailDto | null }>()
 const emit = defineEmits<{ close: []; saved: [] }>()
@@ -26,7 +27,7 @@ const failure = ref('')
 async function save() {
   if (busy.value) return
   if (!draft.registrationDeadline) {
-    failure.value = 'Choose a registration deadline.'
+    failure.value = t('editor.deadlineRequired')
     return
   }
   busy.value = true
@@ -40,7 +41,7 @@ async function save() {
     } else {
       await api.createCompetition(fields)
     }
-    ElMessage.success(row ? 'Competition saved.' : 'Competition created.')
+    ElMessage.success(row ? t('editor.saved') : t('editor.created'))
     emit('saved')
   } catch (error) {
     failure.value = toElementFeedback(error).message
@@ -51,24 +52,24 @@ async function save() {
 </script>
 
 <template>
-  <el-dialog :model-value="true" :title="row ? 'Edit competition' : 'Create competition'" width="min(680px, 94vw)"
+  <el-dialog :model-value="true" :title="row ? t('editor.editTitle') : t('editor.createTitle')" width="min(680px, 94vw)"
     :close-on-click-modal="false" :close-on-press-escape="!busy" :show-close="!busy" @close="emit('close')">
     <el-form label-position="top" :disabled="busy" @submit.prevent="save">
-      <el-form-item label="Title"><el-input v-model="draft.title" maxlength="200" required /></el-form-item>
+      <el-form-item :label="t('editor.title')"><el-input v-model="draft.title" maxlength="200" required /></el-form-item>
       <div class="form-grid">
-        <el-form-item label="Category"><el-input v-model="draft.category" maxlength="100" required /></el-form-item>
-        <el-form-item label="Maximum team size"><el-input-number v-model="draft.maxTeamSize" :min="1" :max="10000" :precision="0" /></el-form-item>
+        <el-form-item :label="t('editor.category')"><el-input v-model="draft.category" maxlength="100" required /></el-form-item>
+        <el-form-item :label="t('editor.maxTeamSize')"><el-input-number v-model="draft.maxTeamSize" :min="1" :max="10000" :precision="0" /></el-form-item>
       </div>
-      <el-form-item label="Registration deadline (local time)"><el-date-picker v-model="deadline" type="datetime" placeholder="Select date and time" /></el-form-item>
-      <el-form-item label="Description"><el-input v-model="draft.description" type="textarea" :rows="3" maxlength="20000" required /></el-form-item>
-      <el-form-item label="Eligibility rules"><el-input v-model="draft.eligibilityRules" type="textarea" maxlength="10000" required /></el-form-item>
-      <el-form-item label="Official source URL"><el-input v-model="draft.officialSourceUrl" type="url" maxlength="2048" required /></el-form-item>
-      <el-form-item label="Cover image URL (optional)"><el-input :model-value="draft.coverImage ?? ''" type="url" maxlength="2048" @update:model-value="draft.coverImage = $event || null" /></el-form-item>
-      <el-form-item label="Publication"><el-switch v-model="draft.published" active-text="Published" inactive-text="Draft" /></el-form-item>
+      <el-form-item :label="t('editor.deadline')"><el-date-picker v-model="deadline" type="datetime" :placeholder="t('editor.deadlinePlaceholder')" /></el-form-item>
+      <el-form-item :label="t('editor.description')"><el-input v-model="draft.description" type="textarea" :rows="3" maxlength="20000" required /></el-form-item>
+      <el-form-item :label="t('editor.eligibility')"><el-input v-model="draft.eligibilityRules" type="textarea" maxlength="10000" required /></el-form-item>
+      <el-form-item :label="t('editor.sourceUrl')"><el-input v-model="draft.officialSourceUrl" type="url" maxlength="2048" required /></el-form-item>
+      <el-form-item :label="t('editor.coverUrl')"><el-input :model-value="draft.coverImage ?? ''" type="url" maxlength="2048" @update:model-value="draft.coverImage = $event || null" /></el-form-item>
+      <el-form-item :label="t('editor.publication')"><el-switch v-model="draft.published" :active-text="t('competitions.published')" :inactive-text="t('competitions.draft')" /></el-form-item>
       <el-alert v-if="failure" :title="failure" type="error" :closable="false" />
       <div class="toolbar form-actions">
-        <el-button @click="emit('close')">Cancel</el-button>
-        <el-button type="primary" native-type="submit" :loading="busy">{{ row ? 'Save changes' : 'Create competition' }}</el-button>
+        <el-button @click="emit('close')">{{ t('editor.cancel') }}</el-button>
+        <el-button type="primary" native-type="submit" :loading="busy">{{ row ? t('editor.saveChanges') : t('editor.createSubmit') }}</el-button>
       </div>
     </el-form>
   </el-dialog>

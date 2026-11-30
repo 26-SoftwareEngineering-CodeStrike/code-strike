@@ -1,12 +1,14 @@
 <script setup lang="ts">
+import { t, type MessageKey } from '../i18n/index'
+
 defineProps<{ active: 'Competitions' | 'Teams' | 'Planner' | 'Me' }>()
 
-const items = [
-  { label: 'Competitions', icon: 'discover' },
-  { label: 'Teams', icon: 'teams' },
-  { label: 'Planner', icon: 'planner' },
-  { label: 'Me', icon: 'profile' },
-] as const
+const items: readonly { label: 'Competitions' | 'Teams' | 'Planner' | 'Me'; labelKey: MessageKey; icon: 'discover' | 'teams' | 'planner' | 'profile' }[] = [
+  { label: 'Competitions', labelKey: 'nav.competitions', icon: 'discover' },
+  { label: 'Teams', labelKey: 'nav.teams', icon: 'teams' },
+  { label: 'Planner', labelKey: 'nav.planner', icon: 'planner' },
+  { label: 'Me', labelKey: 'nav.me', icon: 'profile' },
+]
 
 function openItem(item: (typeof items)[number]['label']) {
   if (item === 'Competitions') return uni.reLaunch({ url: '/pages/index/index' })
@@ -18,15 +20,15 @@ function openItem(item: (typeof items)[number]['label']) {
 
 <template>
   <view class="nav-wrap">
-    <view class="nav" role="navigation" aria-label="Primary navigation">
-      <button v-for="item in items" :key="item.label" class="nav__item" :class="{ 'nav__item--active': active === item.label }" :aria-label="item.label" @click="openItem(item.label)">
+    <view class="nav" role="navigation" :aria-label="t('nav.aria')">
+      <button v-for="item in items" :key="item.label" class="nav__item" :class="{ 'nav__item--active': active === item.label }" :aria-label="t(item.labelKey)" @click="openItem(item.label)">
         <view class="nav__icon" :class="`nav__icon--${item.icon}`" aria-hidden="true">
           <template v-if="item.icon === 'discover'"><view class="discover__ring"><view class="discover__needle" /></view></template>
           <template v-else-if="item.icon === 'teams'"><view class="teams__head teams__head--one" /><view class="teams__head teams__head--two" /><view class="teams__body" /></template>
           <template v-else-if="item.icon === 'planner'"><view class="planner__frame"><view class="planner__top" /><view class="planner__dot planner__dot--one" /><view class="planner__dot planner__dot--two" /></view></template>
           <template v-else><view class="profile__head" /><view class="profile__body" /></template>
         </view>
-        <text class="nav__label">{{ item.label }}</text>
+        <text class="nav__label">{{ t(item.labelKey) }}</text>
       </button>
     </view>
   </view>

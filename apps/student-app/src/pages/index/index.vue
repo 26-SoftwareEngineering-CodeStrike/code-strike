@@ -8,6 +8,7 @@ import CsHeader from '../../components/CsHeader.vue'
 import StatePanel from '../../components/StatePanel.vue'
 import { createStudentApiClient } from '../../api/client'
 import { toStatePanel } from '../../api/error-presentation'
+import { t } from '../../i18n/index'
 
 const api = createStudentApiClient()
 const personaAvailable = api.personaSwitchingAvailable
@@ -24,31 +25,31 @@ function openCompetition(id: string) { uni.navigateTo({ url: `/pages/competition
 function clearSearch() { query.value = '' }
 function submitCompetition() {
   if (api.community) return uni.navigateTo({url: '/pages/community/submissions'})
-  uni.showModal({ title: 'Not available in this pilot', content: 'Competition submission is outside the current student prototype scope.', showCancel: false })
+  uni.showModal({ title: t('index.pilotTitle'), content: t('index.pilotContent'), showCancel: false })
 }
 loadCompetitions()
 </script>
 
 <template>
   <view class="page-shell">
-    <CsHeader :demo="personaAvailable" eyebrow="Campus competitions" title="Discover" @demo="labOpen = true" />
+    <CsHeader :demo="personaAvailable" :eyebrow="t('index.eyebrow')" :title="t('index.title')" @demo="labOpen = true" />
     <view class="content">
-      <view class="intro"><text class="intro__title">Find your next competition</text><text class="intro__copy">Explore published opportunities, communities and teams in one place.</text></view>
+      <view class="intro"><text class="intro__title">{{ t('index.introTitle') }}</text><text class="intro__copy">{{ t('index.introCopy') }}</text></view>
       <view class="search-box">
         <text class="search-box__mark">⌕</text>
-        <input v-model="query" class="search-box__input" confirm-type="search" placeholder="Search by competition name" />
-        <button v-if="query" class="search-box__clear" aria-label="Clear search" @click="clearSearch">×</button>
+        <input v-model="query" class="search-box__input" confirm-type="search" :placeholder="t('index.searchPlaceholder')" />
+        <button v-if="query" class="search-box__clear" :aria-label="t('index.clearSearch')" @click="clearSearch">×</button>
       </view>
-      <view class="search-meta"><text>Published competitions</text><button class="inline-action" @click="submitCompetition">Submit competition</button></view>
+      <view class="search-meta"><text>{{ t('index.publishedLabel') }}</text><button class="inline-action" @click="submitCompetition">{{ t('index.submitCompetition') }}</button></view>
 
-      <view class="section-heading"><text class="section-heading__title">Competitions</text><text class="section-heading__count">{{ filteredCompetitions.length }}</text></view>
-      <StatePanel v-if="loading" title="Loading competitions" message="Getting the latest published competitions." />
-      <StatePanel v-else-if="errorMessage" :title="errorTitle || 'Competition feed unavailable'" :message="errorMessage" action-label="Try again" @action="loadCompetitions()" />
-      <StatePanel v-else-if="filteredCompetitions.length === 0" title="No matching competitions" message="Try another name or clear your search." action-label="Clear search" @action="clearSearch" />
+      <view class="section-heading"><text class="section-heading__title">{{ t('index.sectionTitle') }}</text><text class="section-heading__count">{{ filteredCompetitions.length }}</text></view>
+      <StatePanel v-if="loading" :title="t('index.loadingTitle')" :message="t('index.loadingMsg')" />
+      <StatePanel v-else-if="errorMessage" :title="errorTitle || t('index.errorTitle')" :message="errorMessage" :action-label="t('common.tryAgain')" @action="loadCompetitions()" />
+      <StatePanel v-else-if="filteredCompetitions.length === 0" :title="t('index.emptyTitle')" :message="t('index.emptyMsg')" :action-label="t('index.clearSearch')" @action="clearSearch" />
       <view v-else class="competition-grid"><CompetitionCard v-for="competition in filteredCompetitions" :key="competition.id" :competition="competition" @open="openCompetition" /></view>
 
     </view>
-    <view v-if="personaAvailable" v-show="labOpen" class="prototype-overlay"><button class="prototype-overlay__backdrop" aria-label="Close Prototype Lab" @click="labOpen = false" /><view class="prototype-sheet" role="dialog" aria-label="Prototype Lab"><view class="prototype-sheet__head"><view><text class="prototype-sheet__title">Prototype Lab</text><text class="prototype-sheet__copy">Local display controls only</text></view><button class="prototype-sheet__close" aria-label="Close Prototype Lab" @click="labOpen = false">×</button></view><text class="prototype-sheet__note">This control changes a deterministic Mock response. It is not authentication or a backend connection.</text><button class="prototype-sheet__action" @click="loadCompetitions(true); labOpen = false">Simulate failure</button></view></view>
+    <view v-if="personaAvailable" v-show="labOpen" class="prototype-overlay"><button class="prototype-overlay__backdrop" :aria-label="t('persona.close')" @click="labOpen = false" /><view class="prototype-sheet" role="dialog" :aria-label="t('persona.title')"><view class="prototype-sheet__head"><view><text class="prototype-sheet__title">{{ t('persona.title') }}</text><text class="prototype-sheet__copy">{{ t('index.labCopy') }}</text></view><button class="prototype-sheet__close" :aria-label="t('persona.close')" @click="labOpen = false">×</button></view><text class="prototype-sheet__note">{{ t('index.labNote') }}</text><button class="prototype-sheet__action" @click="loadCompetitions(true); labOpen = false">{{ t('index.simulateFailure') }}</button></view></view>
     <CsBottomNav active="Competitions" />
   </view>
 </template>
