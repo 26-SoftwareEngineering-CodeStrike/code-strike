@@ -28,6 +28,7 @@ test('admin i18n defaults to English and translates UI, enums and errors in zh-C
     assert.equal(t('shell.switchLang'), 'EN')
     assert.equal(tStatus('BeforeDeadline'), '报名进行中')
     assert.equal(tStatus('Pending'), '待审核')
+    assert.equal(tStatus('Superseded'), '已覆盖')
     assert.equal(tKind('Recruitment'), '队伍招募')
     assert.equal(tAction('Approve'), '通过')
     assert.equal(t('competitions.page', { page: 2 }), '第 2 页')

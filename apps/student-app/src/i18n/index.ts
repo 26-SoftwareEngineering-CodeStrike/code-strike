@@ -1407,6 +1407,7 @@ const STATUS_ZH: Record<string, string> = {
   Pending: '待审核',
   Approved: '已通过',
   Rejected: '已驳回',
+  Superseded: '已覆盖',
   Withdrawn: '已撤回',
   Invalidated: '已失效',
   Private: '未公开',
