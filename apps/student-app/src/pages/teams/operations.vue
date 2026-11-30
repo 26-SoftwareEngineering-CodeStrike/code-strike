@@ -3,6 +3,7 @@ import { onLoad, onShow } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
 import type { ActiveMemberContact, PrototypeActor, TeamMemberView, TeamOperationsView } from '@codestrike/contracts'
 import { createStudentApiClient } from '../../api/client'
+import { t, tFeedback, tRole } from '../../i18n/index'
 import CsBottomNav from '../../components/CsBottomNav.vue'
 import CsHeader from '../../components/CsHeader.vue'
 import PersonaSwitcher from '../../components/PersonaSwitcher.vue'
@@ -36,7 +37,7 @@ async function selectActor(id: string) { const result = await api.selectPrototyp
 async function loadOperations() {
   loading.value = true; errorMessage.value = ''; contacts.value = []
   const result = await api.getTeamOperations(teamId.value)
-  if (!result.ok || !result.data) { model.value = null; errorMessage.value = result.message; loading.value = false; return }
+  if (!result.ok || !result.data) { model.value = null; errorMessage.value = tFeedback(result.message, result.code); loading.value = false; return }
   model.value = result.data
   if (result.data.team.membershipRole === 'Captain') {
     const contactResult = await api.getActiveMemberContacts(teamId.value)
@@ -46,27 +47,27 @@ async function loadOperations() {
 }
 function contactFor(member: TeamMemberView) { return contacts.value.find((item) => item.membershipId === member.membershipId) }
 function confirmAction(title: string, content: string, action: () => Promise<void>) { uni.showModal({ title, content, success: (modal) => { if (modal.confirm) action() } }) }
-function leave() { confirmAction('Leave this team?', 'Membership becomes Ended. Previous Pending or Invalidated applications will not be restored.', async () => { const result = await api.leaveTeam(teamId.value); feedback.value = result.message; await loadOperations() }) }
-function remove(member: TeamMemberView) { confirmAction('Remove this member?', `@${member.username} will lose current membership and protected team access.`, async () => { const result = await api.removeMember(teamId.value, member.membershipId); feedback.value = result.message; await loadOperations() }) }
-function transfer(member: TeamMemberView) { confirmAction('Transfer captaincy?', `@${member.username} becomes captain immediately. Your captain permissions end immediately.`, async () => { const result = await api.transferCaptain(teamId.value, member.membershipId); feedback.value = result.message; await loadOperations() }) }
-function dissolve() { confirmAction('Dissolve this team?', 'All active memberships end and Pending applications become Invalidated. This cannot be undone in the prototype.', async () => { const result = await api.dissolveTeam(teamId.value); feedback.value = result.message; await loadOperations() }) }
+function leave() { confirmAction(t('teamOps.leaveTitle'), t('teamOps.leaveContent'), async () => { const result = await api.leaveTeam(teamId.value); feedback.value = tFeedback(result.message, result.code); await loadOperations() }) }
+function remove(member: TeamMemberView) { confirmAction(t('teamOps.removeTitle'), t('teamOps.removeContent', { username: member.username }), async () => { const result = await api.removeMember(teamId.value, member.membershipId); feedback.value = tFeedback(result.message, result.code); await loadOperations() }) }
+function transfer(member: TeamMemberView) { confirmAction(t('teamOps.transferTitle'), t('teamOps.transferContent', { username: member.username }), async () => { const result = await api.transferCaptain(teamId.value, member.membershipId); feedback.value = tFeedback(result.message, result.code); await loadOperations() }) }
+function dissolve() { confirmAction(t('teamOps.dissolveTitle'), t('teamOps.dissolveContent'), async () => { const result = await api.dissolveTeam(teamId.value); feedback.value = tFeedback(result.message, result.code); await loadOperations() }) }
 function openMyTeams() { uni.redirectTo({ url: '/pages/teams/index' }) }
 </script>
 
 <template>
-  <view class="page-shell"><CsHeader back :demo="personaAvailable" eyebrow="Team membership" title="Team operations" @demo="labOpen = true" />
+  <view class="page-shell"><CsHeader back :demo="personaAvailable" :eyebrow="t('teamOps.eyebrow')" :title="t('teamOps.title')" @demo="labOpen = true" />
     <view class="content">
       <text v-if="feedback" class="feedback">{{ feedback }}</text>
-      <StatePanel v-if="loading" title="Loading active membership" message="Rechecking team lifecycle, membership and current captain scope." />
-      <StatePanel v-else-if="errorMessage || !model" title="Team access unavailable" :message="errorMessage || 'No active team access.'" action-label="Return to My Teams" @action="openMyTeams" />
+      <StatePanel v-if="loading" :title="t('teamOps.loadingTitle')" :message="t('teamOps.loadingMsg')" />
+      <StatePanel v-else-if="errorMessage || !model" :title="t('teamOps.unavailableTitle')" :message="errorMessage || t('teamOps.unavailableMsg')" :action-label="t('teamOps.returnMyTeams')" @action="openMyTeams" />
       <template v-else>
-        <view class="team-card"><view class="team-card__top"><view><text class="competition">{{ model.team.competitionTitle }}</text><text class="team-name">{{ model.team.name }}</text></view><StatusBadge :label="model.team.membershipRole.toUpperCase()" :tone="isCaptain ? 'info' : 'neutral'" /></view><text class="team-card__copy">{{ model.team.memberCount }} / {{ model.team.capacity }} active members · @{{ model.team.captainUsername }} is current captain.</text></view>
-        <view class="privacy"><text class="privacy__title">Member privacy</text><text class="privacy__copy">Contact details are available only to the current captain.</text></view>
-        <view class="section-head"><text>Active members</text><text>{{ model.members.length }}</text></view>
-        <view v-for="member in model.members" :key="member.membershipId" class="member-card"><view class="member-card__identity"><view><text class="username">@{{ member.username }}</text><text class="role">{{ member.role }}</text></view><StatusBadge label="ACTIVE" tone="positive" /></view><view v-if="isCaptain && contactFor(member)" class="contact"><text class="contact__label">CAPTAIN-ONLY CURRENT CONTACT</text><text>WeChat: {{ contactFor(member)?.wechatId || 'Not provided' }}</text><text>QQ: {{ contactFor(member)?.qqId || 'Not provided' }}</text></view><view v-if="isCaptain && member.role === 'Member'" class="member-actions"><button class="transfer" @click="transfer(member)">Transfer Captain</button><button class="remove" @click="remove(member)">Remove Member</button></view></view>
-        <button v-if="model.team.canLeave" class="leave" @click="leave">Leave Team</button>
-        <view v-if="isCaptain" class="captain-zone"><text class="captain-zone__title">Captain controls</text><text class="captain-zone__copy">Captain cannot leave directly. Transfer captaincy to an active member or dissolve the team.</text><button class="blocked" @click="leave">Try to Leave as Captain</button><button class="dissolve" @click="dissolve">Dissolve Team</button></view>
-        <text class="disclaimer">No internal chat, task board, milestone or file-management feature is included.</text>
+        <view class="team-card"><view class="team-card__top"><view><text class="competition">{{ model.team.competitionTitle }}</text><text class="team-name">{{ model.team.name }}</text></view><StatusBadge :label="tRole(model.team.membershipRole, true)" :tone="isCaptain ? 'info' : 'neutral'" /></view><text class="team-card__copy">{{ t('teamOps.teamCopy', { count: model.team.memberCount, capacity: model.team.capacity, captain: model.team.captainUsername }) }}</text></view>
+        <view class="privacy"><text class="privacy__title">{{ t('teamOps.privacyTitle') }}</text><text class="privacy__copy">{{ t('teamOps.privacyCopy') }}</text></view>
+        <view class="section-head"><text>{{ t('teamOps.activeMembers') }}</text><text>{{ model.members.length }}</text></view>
+        <view v-for="member in model.members" :key="member.membershipId" class="member-card"><view class="member-card__identity"><view><text class="username">@{{ member.username }}</text><text class="role">{{ tRole(member.role) }}</text></view><StatusBadge :label="t('teamOps.activeBadge')" tone="positive" /></view><view v-if="isCaptain && contactFor(member)" class="contact"><text class="contact__label">{{ t('teamOps.contactLabel') }}</text><text>{{ t('teamOps.wechat', { value: contactFor(member)?.wechatId || t('common.notProvided') }) }}</text><text>{{ t('teamOps.qq', { value: contactFor(member)?.qqId || t('common.notProvided') }) }}</text></view><view v-if="isCaptain && member.role === 'Member'" class="member-actions"><button class="transfer" @click="transfer(member)">{{ t('teamOps.transferCaptain') }}</button><button class="remove" @click="remove(member)">{{ t('teamOps.removeMember') }}</button></view></view>
+        <button v-if="model.team.canLeave" class="leave" @click="leave">{{ t('teamOps.leaveTeam') }}</button>
+        <view v-if="isCaptain" class="captain-zone"><text class="captain-zone__title">{{ t('teamOps.captainControls') }}</text><text class="captain-zone__copy">{{ t('teamOps.captainCopy') }}</text><button class="blocked" @click="leave">{{ t('teamOps.tryLeaveAsCaptain') }}</button><button class="dissolve" @click="dissolve">{{ t('teamOps.dissolveTeam') }}</button></view>
+        <text class="disclaimer">{{ t('teamOps.disclaimer') }}</text>
       </template>
     </view><PersonaSwitcher v-if="personaAvailable" :actors="actors" :selected-id="actorId" overlay :open="labOpen" @select="selectActor" @close="labOpen = false" /><CsBottomNav active="Teams" /></view>
 </template>

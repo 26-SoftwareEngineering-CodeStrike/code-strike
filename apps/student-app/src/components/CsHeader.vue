@@ -1,9 +1,26 @@
 <script setup lang="ts">
+import { watch } from 'vue'
 import { currentTransportConfig } from '@codestrike/contracts'
+import { locale, t, toggleLocale } from '../i18n/index'
 
 const props = defineProps<{ title: string; eyebrow?: string; back?: boolean; demo?: boolean }>()
 const emit = defineEmits<{ (event: 'demo'): void }>()
 const apiMode = currentTransportConfig().mode === 'api'
+
+watch(
+  [() => props.title, locale],
+  ([nextTitle]) => {
+    if (!nextTitle) return
+    try {
+      if (typeof uni !== 'undefined' && typeof uni.setNavigationBarTitle === 'function') {
+        uni.setNavigationBarTitle({ title: nextTitle })
+      }
+    } catch {
+      // Ignore outside page contexts.
+    }
+  },
+  { immediate: true },
+)
 
 function goBack() {
   uni.navigateBack({ fail: () => uni.reLaunch({ url: '/pages/index/index' }) })
@@ -20,20 +37,23 @@ function useHeaderTool() {
     uni.navigateTo({ url: '/pages/notifications/index' })
     return
   }
-  uni.showToast({ title: 'No new notifications', icon: 'none' })
+  uni.showToast({ title: t('header.noNewNotifications'), icon: 'none' })
 }
 </script>
 
 <template>
   <view class="header">
     <view class="header__rail">
-      <button v-if="back" class="header__icon" aria-label="Go back" @click="goBack"><text class="header__back">‹</text></button>
+      <button v-if="back" class="header__icon" :aria-label="t('header.goBack')" @click="goBack"><text class="header__back">‹</text></button>
       <view v-else class="header__mark"><text>CS</text></view>
       <view class="header__copy">
         <text v-if="eyebrow" class="header__eyebrow">{{ eyebrow }}</text>
         <text class="header__title">{{ title }}</text>
       </view>
-      <button class="header__icon" :class="{ header__demo: demo }" :aria-label="demo ? 'Open Prototype Lab' : 'Notifications'" @click="useHeaderTool">
+      <button class="header__lang" :aria-label="t('common.switchLangAria')" @click="toggleLocale">
+        <text>{{ t('common.switchLang') }}</text>
+      </button>
+      <button class="header__icon" :class="{ header__demo: demo }" :aria-label="demo ? t('header.openPrototypeLab') : t('header.notifications')" @click="useHeaderTool">
         <view v-if="demo" class="header__sliders" aria-hidden="true"><view /><view /><view /></view>
         <view v-else class="header__notification" aria-hidden="true"><view class="header__notification-dot" /></view>
       </button>
@@ -43,9 +63,11 @@ function useHeaderTool() {
 
 <style scoped>
 .header { padding: 14px 16px 12px; color: #14213d; background: rgba(255,255,255,.96); border-bottom: 1px solid #dfe4ea; }
-.header__rail { display: flex; align-items: center; gap: 12px; max-width: 980px; margin: 0 auto; }
+.header__rail { display: flex; align-items: center; gap: 10px; max-width: 980px; margin: 0 auto; }
 .header__copy { flex: 1; min-width: 0; }
-.header__mark,.header__icon { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; border: 1px solid #dfe4ea; border-radius: 12px; color: #344054; background: #f7f9fb; line-height: 1; }
+.header__mark,.header__icon,.header__lang { display: flex; align-items: center; justify-content: center; height: 44px; min-height: 44px; margin: 0; padding: 0; border: 1px solid #dfe4ea; border-radius: 12px; color: #344054; background: #f7f9fb; line-height: 1; }
+.header__mark,.header__icon { width: 44px; flex: 0 0 auto; }
+.header__lang { flex: 0 0 auto; min-width: 44px; padding: 0 10px; font-size: 13px; font-weight: 750; color: #14213d; }
 .header__mark { color: #14213d; background: #c9f43d; border-color: #c9f43d; font-size: 13px; font-weight: 800; letter-spacing: .04em; }
 .header__back { color: #344054; font-size: 28px; line-height: 1; transform: translateY(-1px); }
 .header__demo { color: #2563eb; background: #f2f6fd; }

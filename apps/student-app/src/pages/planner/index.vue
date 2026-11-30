@@ -5,6 +5,7 @@ import type { PlannerOccurrence, PlannerViewMode, PrototypeActor } from '@codest
 import { createStudentApiClient } from '../../api/client'
 import { toStatePanel } from '../../api/error-presentation'
 import { formatPlannerDeadline, formatPlannerTime, todayLocalIso } from '../../api/planner'
+import { t, tFeedback, tPlannerType } from '../../i18n/index'
 import CsBottomNav from '../../components/CsBottomNav.vue'
 import CsHeader from '../../components/CsHeader.vue'
 import PersonaSwitcher from '../../components/PersonaSwitcher.vue'
@@ -19,12 +20,12 @@ const mode = ref<PlannerViewMode>('Day')
 const items = ref<PlannerOccurrence[]>([])
 const loading = ref(true)
 const error = ref('')
-const errorTitle = ref('Planner access denied')
+const errorTitle = ref('')
 const needsSignIn = ref(false)
 const feedback = ref('')
 const labOpen = ref(false)
 const rangeLabel = computed(() =>
-  mode.value === 'Day' ? selectedDate.value : `Week containing ${selectedDate.value}`,
+  mode.value === 'Day' ? selectedDate.value : t('planner.weekContaining', { date: selectedDate.value }),
 )
 
 /** The codes the backend uses when it cannot serve the request itself. */
@@ -96,14 +97,14 @@ async function load() {
     if (!personaAvailable && result.code === 'UNAUTHENTICATED') {
       needsSignIn.value = true
     } else if (!personaAvailable && result.code === 'FORBIDDEN') {
-      errorTitle.value = 'Not permitted'
-      error.value = result.message
+      errorTitle.value = t('error.403')
+      error.value = tFeedback(result.message, result.code)
     } else if (!personaAvailable && SERVER_CODES.has(result.code)) {
-      errorTitle.value = 'Service unavailable'
-      error.value = result.message
+      errorTitle.value = t('error.503')
+      error.value = tFeedback(result.message, result.code)
     } else {
-      errorTitle.value = 'Planner access denied'
-      error.value = result.message
+      errorTitle.value = t('planner.deniedTitle')
+      error.value = tFeedback(result.message, result.code)
     }
   }
   loading.value = false
@@ -141,33 +142,33 @@ function openOccurrence(id: string) {
 }
 async function toggle(item: PlannerOccurrence) {
   const result = await api.togglePlannerTodo(item.id, !item.completed)
-  feedback.value = result.message
+  feedback.value = tFeedback(result.message, result.code)
   await load()
 }
 function typeLabel(type: PlannerOccurrence['type']) {
-  return type === 'TimedPlan' ? 'Plan' : type === 'Todo' ? 'To-do' : 'Course'
+  return tPlannerType(type)
 }
 function timeLabel(item: PlannerOccurrence) {
   if (item.startTime) return formatPlannerTime(item.startTime)
-  if (item.deadline) return `Due ${formatPlannerDeadline(item.deadline)}`
-  return 'Anytime'
+  if (item.deadline) return t('planner.due', { date: formatPlannerDeadline(item.deadline) })
+  return t('planner.anytime')
 }
 </script>
 
 <template>
   <view class="page-shell">
-    <CsHeader :demo="personaAvailable" eyebrow="Private schedule" title="Planner" @demo="labOpen = true" />
+    <CsHeader :demo="personaAvailable" :eyebrow="t('planner.eyebrow')" :title="t('planner.title')" @demo="labOpen = true" />
     <view class="content">
-      <view class="planner-head"><view><text class="planner-head__title">Your day, at a glance</text><text class="planner-head__copy">Courses, plans and to-dos stay private to your account.</text></view><text class="privacy-mark">Private</text></view>
-      <view class="toolbar"><view class="mode"><button :class="{ active: mode === 'Day' }" @click="chooseMode('Day')">Day</button><button :class="{ active: mode === 'Week' }" @click="chooseMode('Week')">Week</button></view><view class="date-row"><button aria-label="Previous date" @click="shift(mode === 'Day' ? -1 : -7)">‹</button><picker mode="date" :value="selectedDate" @change="chooseDate"><view class="date">{{ rangeLabel }}</view></picker><button aria-label="Next date" @click="shift(mode === 'Day' ? 1 : 7)">›</button></view></view>
+      <view class="planner-head"><view><text class="planner-head__title">{{ t('planner.headTitle') }}</text><text class="planner-head__copy">{{ t('planner.headCopy') }}</text></view><text class="privacy-mark">{{ t('planner.privateBadge') }}</text></view>
+      <view class="toolbar"><view class="mode"><button :class="{ active: mode === 'Day' }" @click="chooseMode('Day')">{{ t('planner.day') }}</button><button :class="{ active: mode === 'Week' }" @click="chooseMode('Week')">{{ t('planner.week') }}</button></view><view class="date-row"><button :aria-label="t('planner.prevDate')" @click="shift(mode === 'Day' ? -1 : -7)">‹</button><picker mode="date" :value="selectedDate" @change="chooseDate"><view class="date">{{ rangeLabel }}</view></picker><button :aria-label="t('planner.nextDate')" @click="shift(mode === 'Day' ? 1 : 7)">›</button></view></view>
 
-      <StatePanel v-if="loading" title="Loading planner" message="Getting your schedule." />
-      <StatePanel v-else-if="needsSignIn" title="Sign in to open your planner" message="Your personal planner is private to your signed-in student account." action-label="Sign in" @action="signIn" />
-      <StatePanel v-else-if="error" :title="errorTitle" :message="error" />
-      <StatePanel v-else-if="items.length === 0" title="Nothing scheduled" message="Add a course, timed plan or to-do for this date." />
-      <view v-else class="timeline"><view v-for="item in items" :key="item.id" class="entry" :class="item.type.toLowerCase()" @click="openOccurrence(item.id)"><text class="entry__time">{{ timeLabel(item) }}</text><view class="entry__body"><view class="entry__rail"><text class="entry__type">{{ typeLabel(item.type) }}</text><text v-if="personaAvailable || item.occurrenceCount > 1" class="series">{{ item.occurrenceNumber }}/{{ item.occurrenceCount }}</text></view><text class="entry__title" :class="{ done: item.completed }">{{ item.title }}</text><text class="entry__meta">{{ item.actualDate }}<template v-if="item.startTime"> · until {{ formatPlannerTime(item.endTime) }}</template><template v-if="item.room"> · {{ item.room }}</template></text></view><button v-if="item.type === 'Todo'" class="complete" @click.stop="toggle(item)">{{ item.completed ? 'Undo' : 'Complete' }}</button></view></view>
+      <StatePanel v-if="loading" :title="t('planner.loadingTitle')" :message="t('planner.loadingMsg')" />
+      <StatePanel v-else-if="needsSignIn" :title="t('planner.signInTitle')" :message="t('planner.signInMsg')" :action-label="t('common.signIn')" @action="signIn" />
+      <StatePanel v-else-if="error" :title="errorTitle || t('planner.deniedTitle')" :message="error" />
+      <StatePanel v-else-if="items.length === 0" :title="t('planner.emptyTitle')" :message="t('planner.emptyMsg')" />
+      <view v-else class="timeline"><view v-for="item in items" :key="item.id" class="entry" :class="item.type.toLowerCase()" @click="openOccurrence(item.id)"><text class="entry__time">{{ timeLabel(item) }}</text><view class="entry__body"><view class="entry__rail"><text class="entry__type">{{ typeLabel(item.type) }}</text><text v-if="personaAvailable || item.occurrenceCount > 1" class="series">{{ item.occurrenceNumber }}/{{ item.occurrenceCount }}</text></view><text class="entry__title" :class="{ done: item.completed }">{{ item.title }}</text><text class="entry__meta">{{ item.actualDate }}<template v-if="item.startTime"> · {{ t('planner.until', { time: formatPlannerTime(item.endTime) }) }}</template><template v-if="item.room"> · {{ item.room }}</template></text></view><button v-if="item.type === 'Todo'" class="complete" @click.stop="toggle(item)">{{ item.completed ? t('planner.undo') : t('planner.complete') }}</button></view></view>
 
-      <view v-if="!needsSignIn" class="add-grid"><button class="course" @click="openCourse"><text>+</text> Course</button><button class="plan" @click="openItem('TimedPlan')"><text>+</text> Timed plan</button><button class="todo" @click="openItem('Todo')"><text>+</text> To-do</button></view>
+      <view v-if="!needsSignIn" class="add-grid"><button class="course" @click="openCourse"><text>+</text> {{ t('planner.addCourse') }}</button><button class="plan" @click="openItem('TimedPlan')"><text>+</text> {{ t('planner.addTimedPlan') }}</button><button class="todo" @click="openItem('Todo')"><text>+</text> {{ t('planner.addTodo') }}</button></view>
       <text v-if="feedback" class="feedback">{{ feedback }}</text>
     </view>
     <PersonaSwitcher v-if="personaAvailable" :actors="actors" :selected-id="actorId" overlay :open="labOpen" @select="selectActor" @close="labOpen = false" />

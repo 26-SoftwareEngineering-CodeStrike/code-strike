@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { createStudentApiClient } from '../../api/client'
 import { toStatePanel } from '../../api/error-presentation'
 import { sessionUser } from '../../api/session'
+import { t } from '../../i18n/index'
 import CsHeader from '../../components/CsHeader.vue'
 
 const api = createStudentApiClient()
@@ -17,11 +18,11 @@ async function signIn() {
   if (submitting.value) return
   const name = username.value.trim()
   if (!name) {
-    fieldError.value = 'Enter your username.'
+    fieldError.value = t('login.usernameRequired')
     return
   }
   if (!password.value) {
-    fieldError.value = 'Enter your password.'
+    fieldError.value = t('login.passwordRequired')
     return
   }
   fieldError.value = ''
@@ -52,36 +53,36 @@ function openProfile() {
 
 <template>
   <view class="page-shell">
-    <CsHeader back eyebrow="Account" title="Sign in" />
+    <CsHeader back :eyebrow="t('login.eyebrow')" :title="t('login.title')" />
     <view class="content">
       <view class="intro">
-        <text class="intro__title">Welcome back</text>
-        <text class="intro__copy">Sign in to reach your teams, planner and profile.</text>
+        <text class="intro__title">{{ t('login.introTitle') }}</text>
+        <text class="intro__copy">{{ t('login.introCopy') }}</text>
       </view>
 
       <view v-if="sessionUser" class="notice notice--ready">
-        <text class="notice__title">Already signed in</text>
-        <text class="notice__copy">You are signed in as {{ sessionUser.username }}.</text>
-        <button class="secondary" @click="openProfile">Open my profile</button>
+        <text class="notice__title">{{ t('login.alreadyTitle') }}</text>
+        <text class="notice__copy">{{ t('login.alreadyCopy', { username: sessionUser.username }) }}</text>
+        <button class="secondary" @click="openProfile">{{ t('login.openProfile') }}</button>
       </view>
 
       <view class="form-card">
-        <text class="form-heading">Your account</text>
-        <text class="label">Username</text>
-        <input v-model="username" class="input" maxlength="64" placeholder="e.g. orbit_captain" />
-        <text class="label field">Password</text>
-        <input v-model="password" class="input" password maxlength="128" placeholder="Your password" />
-        <text class="hint">Use the username you registered with.</text>
+        <text class="form-heading">{{ t('login.formHeading') }}</text>
+        <text class="label">{{ t('login.username') }}</text>
+        <input v-model="username" class="input" maxlength="64" :placeholder="t('login.usernamePlaceholder')" />
+        <text class="label field">{{ t('login.password') }}</text>
+        <input v-model="password" class="input" password maxlength="128" :placeholder="t('login.passwordPlaceholder')" />
+        <text class="hint">{{ t('login.hint') }}</text>
         <text v-if="fieldError" class="field-error">{{ fieldError }}</text>
-        <button class="primary" :disabled="submitting" @click="signIn">{{ submitting ? 'Signing in…' : 'Sign in' }}</button>
+        <button class="primary" :disabled="submitting" @click="signIn">{{ submitting ? t('login.signingIn') : t('common.signIn') }}</button>
         <view class="switch-row">
-          <text class="switch-row__copy">New to CodeStrike?</text>
-          <button class="link" @click="openRegister">Create an account</button>
+          <text class="switch-row__copy">{{ t('login.newTo') }}</text>
+          <button class="link" @click="openRegister">{{ t('login.createAccount') }}</button>
         </view>
       </view>
 
       <view v-if="errorMessage" class="feedback">
-        <text class="feedback__title">{{ errorTitle || 'Sign in failed' }}</text>
+        <text class="feedback__title">{{ errorTitle || t('login.failed') }}</text>
         <text class="feedback__copy">{{ errorMessage }}</text>
       </view>
     </view>

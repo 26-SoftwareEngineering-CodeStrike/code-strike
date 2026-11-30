@@ -5,6 +5,7 @@ import type { CommunityCommentDto, CommunityPostDto, PostInteractionKind, PostIn
 import { createStudentApiClient } from '../../api/client'
 import { ownsContent } from '../../api/community'
 import { toStatePanel } from '../../api/error-presentation'
+import { t, tStatus } from '../../i18n/index'
 import CsHeader from '../../components/CsHeader.vue'
 import CsBottomNav from '../../components/CsBottomNav.vue'
 import StatePanel from '../../components/StatePanel.vue'
@@ -43,7 +44,7 @@ async function load() {
   loading.value = true
   loadError.value = ''
   try {
-    if (!api.community || !postId.value) throw new Error('Open a post from its competition discussion.')
+    if (!api.community || !postId.value) throw new Error(t('post.openFromDiscussion'))
     const user = await api.restoreSession()
     if (viewer.value?.id !== user?.id) { receipts.value = []; resetComposer() }
     viewer.value = user
@@ -66,7 +67,7 @@ function discussion() {
 }
 function editPost() { uni.redirectTo({url:'/pages/community/editor?id=' + encodeURIComponent(postId.value)}) }
 function copyLink(link: string) {
-  uni.setClipboardData({data: link, fail: () => { error.value = 'Could not copy the link.' }})
+  uni.setClipboardData({data: link, fail: () => { error.value = t('post.copyFailed') }})
 }
 async function perform(action: () => Promise<void>) {
   if (busy.value) return
@@ -92,9 +93,9 @@ function toggle(kind: PostInteractionKind) {
 function confirmDelete(row?: CommunityCommentDto) {
   if (busy.value || !post.value || !ownsContent(viewer.value, row || post.value)) return
   uni.showModal({
-    title: row ? 'Delete comment?' : 'Delete post?',
-    content: row ? 'This comment will be removed from the discussion.' : 'This post will be removed from the competition discussion.',
-    confirmText: 'Delete', confirmColor: '#a3312b',
+    title: row ? t('post.deleteCommentTitle') : t('post.deletePostTitle'),
+    content: row ? t('post.deleteCommentContent') : t('post.deletePostContent'),
+    confirmText: t('common.delete'), cancelText: t('common.cancel'), confirmColor: '#a3312b',
     success: result => {
       if (!result.confirm) return
       perform(async () => {
@@ -107,7 +108,7 @@ function confirmDelete(row?: CommunityCommentDto) {
         receipts.value = receipts.value.filter(item => item.id !== row.id)
         comments.value = comments.value.filter(item => item.id !== row.id)
         if (replying.value?.id === row.id || editing.value?.id === row.id) resetComposer()
-        notice.value = 'Comment deleted.'
+        notice.value = t('post.commentDeleted')
       })
     },
   })
@@ -123,71 +124,71 @@ async function compose(row: CommunityCommentDto, edit: boolean) {
 }
 function sendComment() {
   const body = text.value.trim()
-  if (!body) { error.value = 'Enter a comment before submitting.'; return }
+  if (!body) { error.value = t('post.commentRequired'); return }
   perform(async () => {
     const row = editing.value
       ? await api.community!.editComment(editing.value.id, body)
       : await api.community!.comment(postId.value, body, replying.value?.id ?? null)
     receipts.value = [...receipts.value.filter(item => item.id !== row.id), row]
     resetComposer()
-    notice.value = 'Comment submitted for review.'
+    notice.value = t('post.commentSubmitted')
   })
 }
 </script>
 
 <template>
   <view class="page-shell">
-    <CsHeader back eyebrow="Competition discussion" title="Post" />
+    <CsHeader back :eyebrow="t('post.eyebrow')" :title="t('post.title')" />
     <view class="cm-page cm-stack">
-      <StatePanel v-if="loading" title="Loading post" message="Getting this version and its discussion." />
-      <StatePanel v-else-if="loadError || !post" title="Post unavailable" :message="loadError" action-label="Try again" @action="load" />
+      <StatePanel v-if="loading" :title="t('post.loadingTitle')" :message="t('post.loadingMsg')" />
+      <StatePanel v-else-if="loadError || !post" :title="t('post.errorTitle')" :message="loadError" :action-label="t('common.tryAgain')" @action="load" />
       <template v-else>
         <view class="cm-card">
           <text class="cm-heading">{{ post.username }}</text>
-          <text class="cm-meta">{{ post.createdAt.slice(0, 10) }} · {{ post.status }}</text>
-          <text v-if="post.status === 'Pending'" class="cm-meta">Your revision is awaiting review.</text>
+          <text class="cm-meta">{{ post.createdAt.slice(0, 10) }} · {{ tStatus(post.status) }}</text>
+          <text v-if="post.status === 'Pending'" class="cm-meta">{{ t('post.awaitingReview') }}</text>
           <text v-if="post.text" class="cm-body">{{ post.text }}</text>
           <view v-for="link in post.links" :key="link" class="cm-stack">
-            <text selectable class="cm-body">{{ link }}</text><button class="cm-action" @click="copyLink(link)">Copy link</button>
+            <text selectable class="cm-body">{{ link }}</text><button class="cm-action" @click="copyLink(link)">{{ t('post.copyLink') }}</button>
           </view>
           <CommunityImage v-for="(imageId, i) in post.imageIds" :key="imageId" :image-id="imageId" :position="i + 1" />
           <view v-if="ownsContent(viewer, post)" class="cm-row">
-            <button class="cm-action" :disabled="busy" @click="editPost">Edit post</button>
-            <button class="cm-danger" :disabled="busy" @click="confirmDelete()">Delete post</button>
+            <button class="cm-action" :disabled="busy" @click="editPost">{{ t('post.editPost') }}</button>
+            <button class="cm-danger" :disabled="busy" @click="confirmDelete()">{{ t('post.deletePost') }}</button>
           </view>
           <view v-if="interactions" class="cm-row">
-            <button class="cm-action" :class="{'cm-active': interactions.liked}" :aria-pressed="interactions.liked" :disabled="busy" @click="toggle('Like')">{{ interactions.liked ? 'Unlike' : 'Like' }} · {{ post.likes }}</button>
-            <button class="cm-action" :class="{'cm-active': interactions.favorited}" :aria-pressed="interactions.favorited" :disabled="busy" @click="toggle('Favorite')">{{ interactions.favorited ? 'Unfavorite' : 'Favorite' }} · {{ post.favorites }}</button>
+            <button class="cm-action" :class="{'cm-active': interactions.liked}" :aria-pressed="interactions.liked" :disabled="busy" @click="toggle('Like')">{{ interactions.liked ? t('post.unlike') : t('post.like') }} · {{ post.likes }}</button>
+            <button class="cm-action" :class="{'cm-active': interactions.favorited}" :aria-pressed="interactions.favorited" :disabled="busy" @click="toggle('Favorite')">{{ interactions.favorited ? t('post.unfavorite') : t('post.favorite') }} · {{ post.favorites }}</button>
           </view>
-          <text v-else-if="post.status === 'Approved'" class="cm-meta">{{ post.likes }} likes · {{ post.favorites }} favorites</text>
+          <text v-else-if="post.status === 'Approved'" class="cm-meta">{{ t('feed.likesFavorites', { likes: post.likes, favorites: post.favorites }) }}</text>
         </view>
         <template v-if="post.status === 'Approved'">
-          <text class="cm-heading">Comments</text>
-          <text v-if="!visibleComments.length" class="cm-meta">No published comments yet.</text>
+          <text class="cm-heading">{{ t('post.comments') }}</text>
+          <text v-if="!visibleComments.length" class="cm-meta">{{ t('post.noComments') }}</text>
           <view v-for="row in visibleComments" :key="row.id" class="cm-card">
-            <text class="cm-meta">{{ row.username }} · {{ row.status }}</text>
-            <text v-if="row.parentId" class="cm-meta cm-reply">Reply to {{ parents.get(row.parentId)?.username || 'earlier comment' }}{{ parents.has(row.parentId) ? ' · ' + parents.get(row.parentId)?.text.slice(0, 80) : '' }}</text>
+            <text class="cm-meta">{{ row.username }} · {{ tStatus(row.status) }}</text>
+            <text v-if="row.parentId" class="cm-meta cm-reply">{{ t('post.replyTo', { target: parents.get(row.parentId)?.username || t('post.earlierComment') }) }}{{ parents.has(row.parentId) ? ' · ' + parents.get(row.parentId)?.text.slice(0, 80) : '' }}</text>
             <text class="cm-body">{{ row.text }}</text>
             <view v-if="isStudent" class="cm-row">
-              <button v-if="row.status === 'Approved'" class="cm-action" :disabled="busy" @click="compose(row, false)">Reply</button>
+              <button v-if="row.status === 'Approved'" class="cm-action" :disabled="busy" @click="compose(row, false)">{{ t('post.reply') }}</button>
               <template v-if="ownsContent(viewer, row)">
-                <button class="cm-action" :disabled="busy" @click="compose(row, true)">Edit comment</button>
-                <button class="cm-danger" :disabled="busy" @click="confirmDelete(row)">Delete comment</button>
+                <button class="cm-action" :disabled="busy" @click="compose(row, true)">{{ t('post.editComment') }}</button>
+                <button class="cm-danger" :disabled="busy" @click="confirmDelete(row)">{{ t('post.deleteComment') }}</button>
               </template>
             </view>
           </view>
           <view v-if="isStudent" id="comment-composer" class="cm-card">
-            <label class="cm-label">{{ editing ? 'Edit your comment' : replying ? 'Reply to ' + replying.username : 'New comment' }}
-              <textarea v-model="text" :disabled="busy" class="cm-textarea" :maxlength="10000" placeholder="Write a comment" />
+            <label class="cm-label">{{ editing ? t('post.editYourComment') : replying ? t('post.replyTo', { target: replying.username }) : t('post.newComment') }}
+              <textarea v-model="text" :disabled="busy" class="cm-textarea" :maxlength="10000" :placeholder="t('post.commentPlaceholder')" />
             </label>
-            <button class="cm-primary" :disabled="busy || !text.trim()" @click="sendComment">{{ editing ? 'Submit edit' : replying ? 'Submit reply' : 'Submit comment' }}</button>
-            <button v-if="editing || replying" class="cm-action" :disabled="busy" @click="resetComposer">Cancel</button>
+            <button class="cm-primary" :disabled="busy || !text.trim()" @click="sendComment">{{ editing ? t('post.submitEdit') : replying ? t('post.submitReply') : t('post.submitComment') }}</button>
+            <button v-if="editing || replying" class="cm-action" :disabled="busy" @click="resetComposer">{{ t('common.cancel') }}</button>
           </view>
-          <button v-else class="cm-action" @click="signIn">Sign in to participate</button>
+          <button v-else class="cm-action" @click="signIn">{{ t('post.signInToParticipate') }}</button>
         </template>
         <text v-if="notice" class="cm-success" role="status">{{ notice }}</text>
         <text v-if="error" class="cm-error" role="alert">{{ error }}</text>
-        <button class="cm-action" @click="discussion">Back to discussion</button>
+        <button class="cm-action" @click="discussion">{{ t('post.backToDiscussion') }}</button>
       </template>
     </view>
     <CsBottomNav active="Competitions" />

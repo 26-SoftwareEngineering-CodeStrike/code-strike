@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { createStudentApiClient } from '../api/client'
 import { toStatePanel } from '../api/error-presentation'
+import { t, tStatus } from '../i18n/index'
 import type { CommunityPostDto } from '@codestrike/contracts'
 import StatePanel from './StatePanel.vue'
 
@@ -14,8 +15,8 @@ const loading = ref(true)
 const error = ref('')
 let generation = 0
 const sections = computed(() => [
-  { label: 'Your posts in review', rows: personal.value, own: true },
-  { label: 'Published posts', rows: published.value, own: false },
+  { key: 'review', label: t('feed.inReviewSection'), rows: personal.value, own: true },
+  { key: 'published', label: t('feed.publishedSection'), rows: published.value, own: false },
 ].filter(section => section.rows.length))
 
 async function load() {
@@ -49,19 +50,19 @@ function compose() {
 
 <template>
   <view class="cm-stack">
-    <StatePanel v-if="loading" compact title="Loading discussion" message="Getting posts for this competition." />
-    <StatePanel v-else-if="error" compact title="Discussion unavailable" :message="error" action-label="Try again" @action="load" />
+    <StatePanel v-if="loading" compact :title="t('feed.loadingTitle')" :message="t('feed.loadingMsg')" />
+    <StatePanel v-else-if="error" compact :title="t('feed.errorTitle')" :message="error" :action-label="t('common.tryAgain')" @action="load" />
     <template v-else>
-      <button class="cm-primary" @click="compose">{{ student ? 'Write a post' : 'Sign in to write a post' }}</button>
-      <view v-for="section in sections" :key="section.label" class="cm-stack">
+      <button class="cm-primary" @click="compose">{{ student ? t('feed.writePost') : t('feed.signInToPost') }}</button>
+      <view v-for="section in sections" :key="section.key" class="cm-stack">
         <text class="cm-heading">{{ section.label }}</text>
         <button v-for="post in section.rows" :key="post.revisionId" class="cm-card cm-post-link" @click="openPost(post, section.own)">
-          <text class="cm-meta">{{ post.username }} · {{ post.createdAt.slice(0, 10) }} · {{ post.status }}</text>
-          <text class="cm-body cm-excerpt">{{ post.text || post.links[0] || 'Image post' }}</text>
-          <text class="cm-meta">{{ post.imageIds.length ? post.imageIds.length + ' images · ' : '' }}{{ post.likes }} likes · {{ post.favorites }} favorites</text>
+          <text class="cm-meta">{{ post.username }} · {{ post.createdAt.slice(0, 10) }} · {{ tStatus(post.status) }}</text>
+          <text class="cm-body cm-excerpt">{{ post.text || post.links[0] || t('feed.imagePost') }}</text>
+          <text class="cm-meta">{{ post.imageIds.length ? t('feed.imagesCount', { count: post.imageIds.length }) : '' }}{{ t('feed.likesFavorites', { likes: post.likes, favorites: post.favorites }) }}</text>
         </button>
       </view>
-      <StatePanel v-if="!published.length" compact title="No published posts yet" message="Posts appear here when their review is complete." />
+      <StatePanel v-if="!published.length" compact :title="t('feed.emptyTitle')" :message="t('feed.emptyMsg')" />
     </template>
   </view>
 </template>

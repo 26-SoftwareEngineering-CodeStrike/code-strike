@@ -3,6 +3,7 @@ import { onShow } from '@dcloudio/uni-app'
 import { ref } from 'vue'
 import type { ApplicationHistoryItem, PrototypeActor } from '@codestrike/contracts'
 import { createStudentApiClient } from '../../api/client'
+import { t, tFeedback, tStatus } from '../../i18n/index'
 import CsBottomNav from '../../components/CsBottomNav.vue'
 import CsHeader from '../../components/CsHeader.vue'
 import PersonaSwitcher from '../../components/PersonaSwitcher.vue'
@@ -33,7 +34,7 @@ async function loadHistory() {
   loading.value = true; errorMessage.value = ''
   const result = await api.listMyApplications()
   if (result.ok) applications.value = result.data || []
-  else { applications.value = []; errorMessage.value = result.message }
+  else { applications.value = []; errorMessage.value = tFeedback(result.message, result.code) }
   loading.value = false
 }
 async function selectActor(id: string) {
@@ -43,13 +44,13 @@ function confirmAction(title: string, content: string, action: () => Promise<voi
   uni.showModal({ title, content, success: (result) => { if (result.confirm) action() } })
 }
 function withdraw(item: ApplicationHistoryItem) {
-  confirmAction('Withdraw application?', 'The Pending record will become Withdrawn and stay in history.', async () => {
-    const result = await api.withdrawApplication(item.id); feedback.value = result.message; await loadHistory()
+  confirmAction(t('apps.withdrawTitle'), t('apps.withdrawContent'), async () => {
+    const result = await api.withdrawApplication(item.id); feedback.value = tFeedback(result.message, result.code); await loadHistory()
   })
 }
 function reapply(item: ApplicationHistoryItem) {
-  confirmAction('Create a new application?', 'Current eligibility is checked. The old history record will not be changed.', async () => {
-    const result = await api.reapply(item.id); feedback.value = result.message; await loadHistory()
+  confirmAction(t('apps.reapplyTitle'), t('apps.reapplyContent'), async () => {
+    const result = await api.reapply(item.id); feedback.value = tFeedback(result.message, result.code); await loadHistory()
   })
 }
 function statusClass(status: string) { return `status--${status.toLowerCase()}` }
@@ -59,25 +60,25 @@ function browseRecruitment() { if (personaAvailable) uni.navigateTo({ url: '/pag
 </script>
 
 <template>
-  <view class="page-shell"><CsHeader back :demo="personaAvailable" eyebrow="Recruitment" title="My applications" @demo="labOpen = true" />
+  <view class="page-shell"><CsHeader back :demo="personaAvailable" :eyebrow="t('apps.eyebrow')" :title="t('apps.title')" @demo="labOpen = true" />
     <view class="content">
       <text v-if="feedback" class="feedback">{{ feedback }}</text>
-      <StatePanel v-if="loading" title="Loading application history" message="Getting your latest application records." />
-      <StatePanel v-else-if="errorMessage" title="Owner access required" :message="errorMessage" />
-      <StatePanel v-else-if="applications.length === 0" title="No applications yet" message="Eligible applications created from a public recruitment will appear here." />
+      <StatePanel v-if="loading" :title="t('apps.loadingTitle')" :message="t('apps.loadingMsg')" />
+      <StatePanel v-else-if="errorMessage" :title="t('apps.ownerRequired')" :message="errorMessage" />
+      <StatePanel v-else-if="applications.length === 0" :title="t('apps.emptyTitle')" :message="t('apps.emptyMsg')" />
       <view v-else class="history">
-        <view class="intro"><text class="intro__label">Application history</text><text class="intro__copy">Track every application and its latest outcome. A past approval may remain here after membership ends.</text></view>
+        <view class="intro"><text class="intro__label">{{ t('apps.introLabel') }}</text><text class="intro__copy">{{ t('apps.introCopy') }}</text></view>
         <view v-for="item in applications" :key="item.id" class="application-card">
-          <view class="application-card__top"><view><text class="competition">{{ item.competitionTitle }}</text><text class="team">{{ item.teamName }}</text></view><text class="status" :class="statusClass(item.status)">{{ item.status }}</text></view>
-          <view class="dates"><text>Submitted {{ item.submittedDate }}</text><text>Updated {{ item.updatedDate }}</text></view>
+          <view class="application-card__top"><view><text class="competition">{{ item.competitionTitle }}</text><text class="team">{{ item.teamName }}</text></view><text class="status" :class="statusClass(item.status)">{{ tStatus(item.status) }}</text></view>
+          <view class="dates"><text>{{ t('apps.submitted', { date: item.submittedDate }) }}</text><text>{{ t('apps.updated', { date: item.updatedDate }) }}</text></view>
           <text v-if="item.reason" class="reason">{{ item.reason }}</text>
-          <view v-if="item.status === 'Approved'" class="membership" :class="{ current: item.isCurrentMembership }">{{ item.isCurrentMembership ? 'Current active membership' : 'Historical approval · membership ended' }}</view>
-          <button v-if="item.canWithdraw" class="action action--withdraw" @click="withdraw(item)">Withdraw Application</button>
-          <button v-else-if="item.canReapply" class="action" @click="reapply(item)">Check eligibility and reapply</button>
+          <view v-if="item.status === 'Approved'" class="membership" :class="{ current: item.isCurrentMembership }">{{ item.isCurrentMembership ? t('apps.currentMembership') : t('apps.historicalApproval') }}</view>
+          <button v-if="item.canWithdraw" class="action action--withdraw" @click="withdraw(item)">{{ t('apps.withdrawButton') }}</button>
+          <button v-else-if="item.canReapply" class="action" @click="reapply(item)">{{ t('apps.reapplyButton') }}</button>
         </view>
       </view>
-      <button class="browse-link" @click="browseRecruitment">{{ personaAvailable ? 'Browse Team Alpha recruitment' : 'Browse published recruitment' }}</button>
-      <button class="captain-link" @click="openCaptainReview">Captain review</button>
+      <button class="browse-link" @click="browseRecruitment">{{ personaAvailable ? t('apps.browseAlpha') : t('apps.browsePublished') }}</button>
+      <button class="captain-link" @click="openCaptainReview">{{ t('apps.captainReview') }}</button>
     </view><PersonaSwitcher v-if="personaAvailable" :actors="actors" :selected-id="actorId" overlay :open="labOpen" @select="selectActor" @close="labOpen = false" /><CsBottomNav active="Teams" /></view>
 </template>
 

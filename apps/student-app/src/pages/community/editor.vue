@@ -5,6 +5,7 @@ import { createStudentApiClient } from '../../api/client'
 import { choosePostImages } from '../../api/community-images'
 import { postPayload } from '../../api/community'
 import { toStatePanel } from '../../api/error-presentation'
+import { t } from '../../i18n/index'
 import CsHeader from '../../components/CsHeader.vue'
 import StatePanel from '../../components/StatePanel.vue'
 
@@ -30,7 +31,7 @@ async function load() {
   ready.value = false
   error.value = ''
   try {
-    if (!api.community || (await api.restoreSession())?.role !== 'Student') throw new Error('Sign in with a student account to write a post.')
+    if (!api.community || (await api.restoreSession())?.role !== 'Student') throw new Error(t('editor.signInRequired'))
     if (postId.value) {
       const post = await api.community.latestPost(postId.value)
       const previews = await Promise.all(post.imageIds.map(id => api.community!.image(id)))
@@ -39,7 +40,7 @@ async function load() {
       images.value = previews
       competitionId.value = post.competitionId
     }
-    if (!competitionId.value) throw new Error('Open the editor from a competition discussion.')
+    if (!competitionId.value) throw new Error(t('editor.openFromDiscussion'))
     ready.value = true
   } catch (reason) {
     error.value = toStatePanel(reason).message
@@ -54,7 +55,7 @@ async function attach() {
   finally { busy.value = false }
 }
 function preview(current: string) {
-  uni.previewImage({ current, urls: images.value, fail: () => { error.value = 'Could not preview this image.' } })
+  uni.previewImage({ current, urls: images.value, fail: () => { error.value = t('editor.previewFailed') } })
 }
 function openProfile() { uni.navigateTo({url: '/pages/profile/index'}) }
 async function save() {
@@ -77,23 +78,23 @@ async function save() {
 
 <template>
   <view class="page-shell">
-    <CsHeader back eyebrow="Competition discussion" :title="postId ? 'Edit post' : 'Write a post'" />
+    <CsHeader back :eyebrow="t('editor.eyebrow')" :title="postId ? t('editor.editTitle') : t('editor.createTitle')" />
     <view class="cm-page cm-stack">
-      <StatePanel v-if="loading" title="Loading editor" message="Preparing your post and its attachments." />
-      <StatePanel v-else-if="!ready" title="Editor unavailable" :message="error" action-label="Try again" @action="load" />
+      <StatePanel v-if="loading" :title="t('editor.loadingTitle')" :message="t('editor.loadingMsg')" />
+      <StatePanel v-else-if="!ready" :title="t('editor.errorTitle')" :message="error" :action-label="t('common.tryAgain')" @action="load" />
       <view v-else class="cm-card">
-        <label class="cm-label">Post text<textarea v-model="text" class="cm-textarea" :maxlength="20000" placeholder="Share a question or competition experience" /></label>
-        <label class="cm-label">Links<textarea v-model="links" class="cm-textarea" :maxlength="-1" placeholder="One HTTP or HTTPS link per line" /></label>
-        <text class="cm-label">Images ({{ images.length }}/9)</text>
+        <label class="cm-label">{{ t('editor.postText') }}<textarea v-model="text" class="cm-textarea" :maxlength="20000" :placeholder="t('editor.postTextPlaceholder')" /></label>
+        <label class="cm-label">{{ t('editor.links') }}<textarea v-model="links" class="cm-textarea" :maxlength="-1" :placeholder="t('editor.linksPlaceholder')" /></label>
+        <text class="cm-label">{{ t('editor.imagesLabel', { count: images.length }) }}</text>
         <view v-for="(url, index) in images" :key="index" class="cm-stack">
-          <button class="cm-image-button" :aria-label="'Preview image ' + (index + 1)" @click="preview(url)"><image class="cm-preview" mode="aspectFit" :src="url" /></button>
-          <button class="cm-action" :disabled="busy" @click="images.splice(index, 1)">Remove image {{ index + 1 }}</button>
+          <button class="cm-image-button" :aria-label="t('image.previewAria', { position: index + 1 })" @click="preview(url)"><image class="cm-preview" mode="aspectFit" :src="url" /></button>
+          <button class="cm-action" :disabled="busy" @click="images.splice(index, 1)">{{ t('editor.removeImage', { index: index + 1 }) }}</button>
         </view>
-        <button v-if="images.length < 9" :disabled="busy" class="cm-action" @click="attach">Add images</button>
-        <text class="cm-meta">JPEG or PNG, up to 5 MiB each. Posts and edits are reviewed before publication.</text>
+        <button v-if="images.length < 9" :disabled="busy" class="cm-action" @click="attach">{{ t('editor.addImages') }}</button>
+        <text class="cm-meta">{{ t('editor.imagesHint') }}</text>
         <text v-if="error" class="cm-error" role="alert">{{ error }}</text>
-        <button v-if="needsProfile" class="cm-action" @click="openProfile">Complete profile</button>
-        <button class="cm-primary" :disabled="busy" @click="save">{{ busy ? 'Working…' : 'Submit for review' }}</button>
+        <button v-if="needsProfile" class="cm-action" @click="openProfile">{{ t('editor.completeProfile') }}</button>
+        <button class="cm-primary" :disabled="busy" @click="save">{{ busy ? t('editor.working') : t('editor.submitForReview') }}</button>
       </view>
     </view>
   </view>

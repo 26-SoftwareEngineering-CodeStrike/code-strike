@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue'
 import { createStudentApiClient } from '../api/client'
 import { toStatePanel } from '../api/error-presentation'
+import { t } from '../i18n/index'
 
 const props = defineProps<{imageId: string; position: number}>()
 const api = createStudentApiClient()
@@ -24,7 +25,7 @@ async function load() {
 }
 function failed() {
   src.value = ''
-  error.value = 'The image could not be displayed.'
+  error.value = t('image.displayFailed')
 }
 function preview() {
   uni.previewImage({ current: src.value, urls: [src.value], fail: failed })
@@ -33,12 +34,12 @@ watch(() => props.imageId, load, {immediate: true})
 </script>
 <template>
   <view class="cm-stack">
-    <text v-if="loading" class="cm-meta">Loading image {{ position }}…</text>
+    <text v-if="loading" class="cm-meta">{{ t('image.loading', { position }) }}</text>
     <template v-else-if="error">
-      <text class="cm-error" role="alert">Image {{ position }} unavailable. {{ error }}</text>
-      <button class="cm-action" @click="load">Retry image</button>
+      <text class="cm-error" role="alert">{{ t('image.unavailable', { position, error }) }}</text>
+      <button class="cm-action" @click="load">{{ t('image.retry') }}</button>
     </template>
-    <button v-else-if="src" class="cm-image-button" :aria-label="'Preview image ' + position" @click="preview">
+    <button v-else-if="src" class="cm-image-button" :aria-label="t('image.previewAria', { position })" @click="preview">
       <image class="cm-preview" mode="aspectFit" :src="src" @error="failed" />
     </button>
   </view>

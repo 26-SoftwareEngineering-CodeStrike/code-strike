@@ -1,17 +1,18 @@
 import { ApiError } from '@codestrike/contracts/http'
+import { t, translateApiErrorMessage, type MessageKey } from '../i18n/index'
 
 export interface StatePanelPresentation {
   title: string
   message: string
 }
 
-const TITLES: Record<number, string> = {
-  401: 'Sign in required',
-  403: 'Not permitted',
-  404: 'Not found',
-  409: 'Conflict',
-  422: 'Check the details',
-  503: 'Service unavailable',
+const TITLE_KEYS: Record<number, MessageKey> = {
+  401: 'error.401',
+  403: 'error.403',
+  404: 'error.404',
+  409: 'error.409',
+  422: 'error.422',
+  503: 'error.503',
 }
 
 /**
@@ -21,17 +22,18 @@ const TITLES: Record<number, string> = {
  */
 export function toStatePanel(error: unknown): StatePanelPresentation {
   if (error instanceof ApiError) {
+    const message = translateApiErrorMessage(error)
     if (error.kind === 'timeout') {
-      return { title: 'Request timed out', message: error.message }
+      return { title: t('error.timeout'), message }
     }
     if (error.kind === 'network') {
-      return { title: 'Service unreachable', message: error.message }
+      return { title: t('error.network'), message }
     }
-    const title = error.status ? TITLES[error.status] : undefined
-    return { title: title ?? 'Something went wrong', message: error.message }
+    const key = error.status ? TITLE_KEYS[error.status] : undefined
+    return { title: key ? t(key) : t('error.somethingWrong'), message }
   }
   return {
-    title: 'Something went wrong',
-    message: error instanceof Error ? error.message : 'Unable to load the data.',
+    title: t('error.somethingWrong'),
+    message: translateApiErrorMessage(error),
   }
 }

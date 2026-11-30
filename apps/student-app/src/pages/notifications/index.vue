@@ -9,6 +9,7 @@ import {
   notificationLabel,
   notificationTargetUrl,
 } from '../../api/notifications'
+import { t, tNotificationCategory, tNotificationEvent, tNotificationMessage } from '../../i18n/index'
 import CsBottomNav from '../../components/CsBottomNav.vue'
 import CsHeader from '../../components/CsHeader.vue'
 import StatePanel from '../../components/StatePanel.vue'
@@ -51,8 +52,8 @@ async function load() {
     unreadCount.value = 0
     hasMore.value = false
     loading.value = false
-    errorTitle.value = 'API backend required'
-    errorMessage.value = 'Notifications are available when connected to the CodeStrike API backend.'
+    errorTitle.value = t('notif.apiRequiredTitle')
+    errorMessage.value = t('notif.apiRequiredMsg')
     return
   }
   try {
@@ -107,7 +108,7 @@ async function toggleRead(item: NotificationDto) {
     const updated = await api.notifications.setRead(item.id, !item.isRead)
     items.value = items.value.map((row) => (row.id === updated.id ? updated : row))
     unreadCount.value = Math.max(0, unreadCount.value + (updated.isRead ? -1 : 1))
-    notice.value = updated.isRead ? 'Marked notification as read.' : 'Marked notification as unread.'
+    notice.value = updated.isRead ? t('notif.markedRead') : t('notif.markedUnread')
   } catch (error) {
     notice.value = toStatePanel(error).message
   } finally {
@@ -154,42 +155,42 @@ function categoryTone(event: string): 'positive' | 'warning' | 'danger' | 'info'
 
 <template>
   <view class="page-shell">
-    <CsHeader back eyebrow="Inbox" title="Notifications" />
+    <CsHeader back :eyebrow="t('notif.eyebrow')" :title="t('notif.title')" />
     <view class="content">
       <view class="head">
         <view>
-          <text class="head__title">Your updates</text>
-          <text class="head__copy">Admission decisions, team changes and moderation notices appear here.</text>
+          <text class="head__title">{{ t('notif.headTitle') }}</text>
+          <text class="head__copy">{{ t('notif.headCopy') }}</text>
         </view>
-        <text v-if="signedIn" class="unread-pill">{{ unreadCount }} unread</text>
+        <text v-if="signedIn" class="unread-pill">{{ t('notif.unreadPill', { count: unreadCount }) }}</text>
       </view>
 
-      <StatePanel v-if="loading" title="Loading notifications" message="Checking your inbox." />
+      <StatePanel v-if="loading" :title="t('notif.loadingTitle')" :message="t('notif.loadingMsg')" />
       <StatePanel
         v-else-if="errorMessage && !items.length"
-        :title="errorTitle || 'Notifications unavailable'"
+        :title="errorTitle || t('notif.errorTitle')"
         :message="errorMessage"
-        action-label="Try again"
+        :action-label="t('common.tryAgain')"
         @action="load"
       />
       <StatePanel
         v-else-if="!signedIn"
-        title="Sign in to view notifications"
-        message="Notifications are private to your signed-in account."
-        action-label="Sign in"
+        :title="t('notif.signInTitle')"
+        :message="t('notif.signInMsg')"
+        :action-label="t('common.signIn')"
         @action="signIn"
       />
       <template v-else>
         <view class="toolbar">
           <view class="tabs">
             <button :class="{ active: filter === 'All' }" @click="filter = 'All'">
-              All ({{ items.length }})
+              {{ t('notif.tabAll', { count: items.length }) }}
             </button>
             <button :class="{ active: filter === 'Unread' }" @click="filter = 'Unread'">
-              Unread ({{ unreadCount }})
+              {{ t('notif.tabUnread', { count: unreadCount }) }}
             </button>
           </view>
-          <button class="refresh" :disabled="loading" @click="load">Refresh</button>
+          <button class="refresh" :disabled="loading" @click="load">{{ t('common.refresh') }}</button>
         </view>
 
         <text v-if="notice" class="notice" role="status">{{ notice }}</text>
@@ -198,11 +199,11 @@ function categoryTone(event: string): 'positive' | 'warning' | 'danger' | 'info'
         <StatePanel
           v-if="visibleItems.length === 0"
           compact
-          :title="filter === 'Unread' ? 'No unread notifications' : 'No notifications yet'"
+          :title="filter === 'Unread' ? t('notif.emptyUnreadTitle') : t('notif.emptyAllTitle')"
           :message="
             filter === 'Unread'
-              ? 'You have read all current notifications.'
-              : 'Team admission decisions and content moderation results will appear here.'
+              ? t('notif.emptyUnreadMsg')
+              : t('notif.emptyAllMsg')
           "
         />
 
@@ -217,22 +218,22 @@ function categoryTone(event: string): 'positive' | 'warning' | 'danger' | 'info'
               <view class="card__badges">
                 <view v-if="!item.isRead" class="dot" aria-hidden="true" />
                 <StatusBadge
-                  :label="notificationCategory(item.event).toUpperCase()"
+                  :label="tNotificationCategory(notificationCategory(item.event))"
                   :tone="categoryTone(item.event)"
                 />
-                <text class="card__state">{{ item.isRead ? 'Read' : 'Unread' }}</text>
+                <text class="card__state">{{ item.isRead ? t('notif.read') : t('notif.unread') }}</text>
               </view>
               <text class="card__time">{{ formatCreatedAt(item.createdAt) }}</text>
             </view>
-            <text class="card__title">{{ notificationLabel(item.event) }}</text>
-            <text class="card__message">{{ item.message }}</text>
+            <text class="card__title">{{ tNotificationEvent(item.event, notificationLabel(item.event)) }}</text>
+            <text class="card__message">{{ tNotificationMessage(item.event, item.message) }}</text>
             <view class="card__actions">
               <button
                 class="secondary"
                 :disabled="busyId === item.id"
                 @click="toggleRead(item)"
               >
-                {{ item.isRead ? 'Mark unread' : 'Mark as read' }}
+                {{ item.isRead ? t('notif.markUnread') : t('notif.markRead') }}
               </button>
               <button
                 v-if="notificationTargetUrl(item)"
@@ -240,7 +241,7 @@ function categoryTone(event: string): 'positive' | 'warning' | 'danger' | 'info'
                 :disabled="busyId === item.id"
                 @click="openTarget(item)"
               >
-                Open related page
+                {{ t('notif.openTarget') }}
               </button>
             </view>
           </view>
@@ -252,7 +253,7 @@ function categoryTone(event: string): 'positive' | 'warning' | 'danger' | 'info'
           :disabled="loadingMore"
           @click="loadMore"
         >
-          {{ loadingMore ? 'Loading more…' : 'Load more notifications' }}
+          {{ loadingMore ? t('notif.loadingMore') : t('notif.loadMore') }}
         </button>
       </template>
     </view>

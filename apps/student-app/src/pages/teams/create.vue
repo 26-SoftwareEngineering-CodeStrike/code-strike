@@ -3,6 +3,7 @@ import { onShow } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
 import type { CompetitionSummary, PrototypeActor } from '@codestrike/contracts'
 import { createStudentApiClient } from '../../api/client'
+import { t, tFeedback } from '../../i18n/index'
 import CsBottomNav from '../../components/CsBottomNav.vue'
 import CsHeader from '../../components/CsHeader.vue'
 import PersonaSwitcher from '../../components/PersonaSwitcher.vue'
@@ -44,7 +45,7 @@ async function initialize() {
     competitions.value = competitionItems
     if (competitionItems[0]) competitionMaximum.value = (await api.getCompetition(competitionItems[0].id)).maximumTeamSize
   } catch (error) {
-    feedback.value = error instanceof Error ? error.message : 'The team setup form could not be loaded.'
+    feedback.value = error instanceof Error ? tFeedback(error.message) : t('teamCreate.loadFailed')
   }
 }
 
@@ -68,7 +69,7 @@ async function createTeam() {
   if (!selectedCompetition.value || saving.value) return
   saving.value = true
   const result = await api.createTeam({ competitionId: selectedCompetition.value.id, name: name.value, summary: summary.value, capacity: capacity.value, requiredSkills: requiredSkills.value, submitRecruitment: submitRecruitment.value })
-  feedback.value = result.message
+  feedback.value = tFeedback(result.message, result.code)
   createdTeamId.value = result.ok ? result.data?.id || '' : ''
   saving.value = false
 }
@@ -76,21 +77,21 @@ function openMyTeams() { uni.redirectTo({ url: '/pages/teams/index' }) }
 </script>
 
 <template>
-  <view class="page-shell"><CsHeader back :demo="personaAvailable" eyebrow="Team setup" title="Create team" @demo="labOpen = true" />
+  <view class="page-shell"><CsHeader back :demo="personaAvailable" :eyebrow="t('teamCreate.eyebrow')" :title="t('teamCreate.title')" @demo="labOpen = true" />
     <view class="content">
-      <view class="intro"><text class="intro__title">Build your competition team</text><text class="intro__copy">Choose a competition, describe your goal and set the skills you need.</text></view>
-      <view class="notice"><text class="notice__title">Eligibility is checked when you create the team</text><text class="notice__copy">Complete your profile and confirm that the competition is still open before submitting.</text></view>
+      <view class="intro"><text class="intro__title">{{ t('teamCreate.introTitle') }}</text><text class="intro__copy">{{ t('teamCreate.introCopy') }}</text></view>
+      <view class="notice"><text class="notice__title">{{ t('teamCreate.noticeTitle') }}</text><text class="notice__copy">{{ t('teamCreate.noticeCopy') }}</text></view>
       <view class="form-card">
-        <text class="form-heading">Team details</text><text class="label">Competition</text><picker :range="competitions" range-key="title" :value="competitionIndex" @change="selectCompetition"><view class="picker-value">{{ selectedCompetition?.title || 'Choose competition' }}<text>⌄</text></view></picker>
-        <text v-if="selectedCompetition" class="hint">Registration: {{ selectedCompetition.deadlineStatus === 'BeforeDeadline' ? 'Open' : 'Closed' }}</text>
-        <text class="label field">Team name</text><input v-model="name" class="input" maxlength="60" placeholder="e.g. Signal Forge" />
-        <text class="label field">Team summary</text><textarea v-model="summary" class="textarea" maxlength="300" placeholder="Describe your competition focus and approach." />
-        <text class="label field">Team capacity</text><picker :range="capacityOptions" :value="capacityOptions.indexOf(capacity)" @change="selectCapacity"><view class="picker-value">{{ capacity }} people <text>⌄</text></view></picker><text class="hint">The captain counts toward the total. Competition limit: {{ capacityOptions.length }}.</text>
-        <text class="label field">Required skills</text><view class="skills"><button v-for="skill in skillOptions" :key="skill" :class="{ active: requiredSkills.includes(skill) }" @click="toggleSkill(skill)">{{ skill }}</button></view>
-        <view class="submission"><view><text class="submission__title">Create recruitment now?</text><text class="submission__copy">The first version is submitted for review and is not public until approved.</text></view><switch :checked="submitRecruitment" color="#245ac8" @change="selectRecruitment" /></view>
-        <button class="primary" :disabled="saving" @click="createTeam">{{ saving ? 'Creating…' : 'Create team' }}</button>
+        <text class="form-heading">{{ t('teamCreate.formHeading') }}</text><text class="label">{{ t('teamCreate.competition') }}</text><picker :range="competitions" range-key="title" :value="competitionIndex" @change="selectCompetition"><view class="picker-value">{{ selectedCompetition?.title || t('teamCreate.chooseCompetition') }}<text>⌄</text></view></picker>
+        <text v-if="selectedCompetition" class="hint">{{ t('teamCreate.registrationLabel', { state: selectedCompetition.deadlineStatus === 'BeforeDeadline' ? t('teamCreate.open') : t('teamCreate.closed') }) }}</text>
+        <text class="label field">{{ t('teamCreate.name') }}</text><input v-model="name" class="input" maxlength="60" :placeholder="t('teamCreate.namePlaceholder')" />
+        <text class="label field">{{ t('teamCreate.summary') }}</text><textarea v-model="summary" class="textarea" maxlength="300" :placeholder="t('teamCreate.summaryPlaceholder')" />
+        <text class="label field">{{ t('teamCreate.capacity') }}</text><picker :range="capacityOptions" :value="capacityOptions.indexOf(capacity)" @change="selectCapacity"><view class="picker-value">{{ t('teamCreate.people', { count: capacity }) }} <text>⌄</text></view></picker><text class="hint">{{ t('teamCreate.capacityHint', { limit: capacityOptions.length }) }}</text>
+        <text class="label field">{{ t('teamCreate.skills') }}</text><view class="skills"><button v-for="skill in skillOptions" :key="skill" :class="{ active: requiredSkills.includes(skill) }" @click="toggleSkill(skill)">{{ skill }}</button></view>
+        <view class="submission"><view><text class="submission__title">{{ t('teamCreate.submitRecTitle') }}</text><text class="submission__copy">{{ t('teamCreate.submitRecCopy') }}</text></view><switch :checked="submitRecruitment" color="#245ac8" @change="selectRecruitment" /></view>
+        <button class="primary" :disabled="saving" @click="createTeam">{{ saving ? t('teamCreate.creating') : t('teamCreate.submit') }}</button>
       </view>
-      <view v-if="feedback" class="feedback" :class="{ success: createdTeamId }"><text>{{ feedback }}</text><button v-if="createdTeamId" class="view-teams" @click="openMyTeams">View My Teams</button></view>
+      <view v-if="feedback" class="feedback" :class="{ success: createdTeamId }"><text>{{ feedback }}</text><button v-if="createdTeamId" class="view-teams" @click="openMyTeams">{{ t('teamCreate.viewMyTeams') }}</button></view>
     </view><PersonaSwitcher v-if="personaAvailable" :actors="actors" :selected-id="actorId" overlay :open="labOpen" @select="selectActor" @close="labOpen = false" /><CsBottomNav active="Teams" /></view>
 </template>
 

@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { createStudentApiClient } from '../../api/client'
 import { toStatePanel } from '../../api/error-presentation'
+import { t } from '../../i18n/index'
 import CsHeader from '../../components/CsHeader.vue'
 
 const api = createStudentApiClient()
@@ -21,16 +22,16 @@ function validate(): boolean {
   usernameError.value = ''
   passwordError.value = ''
   if (name.length < 3 || name.length > 64) {
-    usernameError.value = 'Use 3 to 64 characters.'
+    usernameError.value = t('register.errUsernameLen')
   } else if (!USERNAME_PATTERN.test(name)) {
-    usernameError.value = 'Use letters, numbers, dot, dash or underscore only.'
+    usernameError.value = t('register.errUsernameChars')
   }
   if (password.value.length < 10) {
-    passwordError.value = 'Use at least 10 characters.'
+    passwordError.value = t('register.errPasswordMin')
   } else if (password.value.length > 128) {
-    passwordError.value = 'Use at most 128 characters.'
+    passwordError.value = t('register.errPasswordMax')
   } else if (confirmPassword.value !== password.value) {
-    passwordError.value = 'The two passwords do not match.'
+    passwordError.value = t('register.errPasswordMatch')
   }
   return !usernameError.value && !passwordError.value
 }
@@ -62,38 +63,38 @@ function openLogin() {
 
 <template>
   <view class="page-shell">
-    <CsHeader back eyebrow="Account" title="Create account" />
+    <CsHeader back :eyebrow="t('register.eyebrow')" :title="t('register.title')" />
     <view class="content">
       <view class="intro">
-        <text class="intro__title">Join CodeStrike</text>
-        <text class="intro__copy">One account for competitions, teams and your private planner.</text>
+        <text class="intro__title">{{ t('register.introTitle') }}</text>
+        <text class="intro__copy">{{ t('register.introCopy') }}</text>
       </view>
 
       <view class="form-card">
-        <text class="form-heading">Your account</text>
-        <text class="label">Username</text>
-        <input v-model="username" class="input" maxlength="64" placeholder="e.g. orbit_captain" />
+        <text class="form-heading">{{ t('register.formHeading') }}</text>
+        <text class="label">{{ t('login.username') }}</text>
+        <input v-model="username" class="input" maxlength="64" :placeholder="t('login.usernamePlaceholder')" />
         <text v-if="usernameError" class="field-error">{{ usernameError }}</text>
-        <text class="hint">3 to 64 characters. It is the public label on your posts and applications.</text>
-        <text class="label field">Password</text>
-        <input v-model="password" class="input" password maxlength="128" placeholder="At least 10 characters" />
-        <text class="label field">Confirm password</text>
-        <input v-model="confirmPassword" class="input" password maxlength="128" placeholder="Repeat your password" />
+        <text class="hint">{{ t('register.usernameHint') }}</text>
+        <text class="label field">{{ t('login.password') }}</text>
+        <input v-model="password" class="input" password maxlength="128" :placeholder="t('register.passwordPlaceholder')" />
+        <text class="label field">{{ t('register.confirmPassword') }}</text>
+        <input v-model="confirmPassword" class="input" password maxlength="128" :placeholder="t('register.confirmPlaceholder')" />
         <text v-if="passwordError" class="field-error">{{ passwordError }}</text>
-        <button class="primary" :disabled="submitting" @click="createAccount">{{ submitting ? 'Creating…' : 'Create account' }}</button>
+        <button class="primary" :disabled="submitting" @click="createAccount">{{ submitting ? t('register.creating') : t('register.title') }}</button>
         <view class="switch-row">
-          <text class="switch-row__copy">Already registered?</text>
-          <button class="link" @click="openLogin">Sign in instead</button>
+          <text class="switch-row__copy">{{ t('register.alreadyRegistered') }}</text>
+          <button class="link" @click="openLogin">{{ t('register.signInInstead') }}</button>
         </view>
       </view>
 
       <view class="notice">
-        <text class="notice__title">About email recovery</text>
-        <text class="notice__copy">Binding an email address for password recovery needs a working mail server and is delivered with a later sprint task. It is not required to sign in.</text>
+        <text class="notice__title">{{ t('register.recoveryTitle') }}</text>
+        <text class="notice__copy">{{ t('register.recoveryCopy') }}</text>
       </view>
 
       <view v-if="errorMessage" class="feedback">
-        <text class="feedback__title">{{ errorTitle || 'Registration failed' }}</text>
+        <text class="feedback__title">{{ errorTitle || t('register.failed') }}</text>
         <text class="feedback__copy">{{ errorMessage }}</text>
       </view>
     </view>

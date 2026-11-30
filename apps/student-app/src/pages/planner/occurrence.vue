@@ -5,6 +5,7 @@ import type { PlannerOccurrence, SchoolPeriod } from '@codestrike/contracts'
 import { createStudentApiClient } from '../../api/client'
 import { toStatePanel } from '../../api/error-presentation'
 import { formatPlannerDeadline, formatPlannerTime } from '../../api/planner'
+import { getWeekdays, locale, t, tFeedback, tPlannerType } from '../../i18n/index'
 import CsHeader from '../../components/CsHeader.vue'
 import StatePanel from '../../components/StatePanel.vue'
 
@@ -29,7 +30,7 @@ const feedback = ref('')
 const feedbackError = ref(false)
 const busy = ref(false)
 
-const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+const weekdays = computed(() => getWeekdays())
 const apiCourseMode = computed(() => !personaAvailable && occurrence.value?.type === 'Course')
 
 onLoad(async (options) => {
@@ -38,7 +39,7 @@ onLoad(async (options) => {
     periods.value = await api.listSchoolPeriods()
   } catch (failure) {
     const panel = toStatePanel(failure)
-    error.value = `${panel.title}. ${panel.message}`
+    error.value = `${panel.title}${locale.value === 'zh-CN' ? '：' : '. '}${panel.message}`
     return
   }
   await load()
@@ -69,7 +70,7 @@ async function load() {
   error.value = ''
   const result = await api.getPlannerOccurrence(id.value)
   if (!result.ok || !result.data) {
-    error.value = result.message
+    error.value = tFeedback(result.message, result.code)
     return
   }
   applyOccurrence(result.data)
@@ -112,7 +113,7 @@ async function save() {
       deadline: deadline.value || undefined,
       clearDeadline: occurrence.value.type === 'Todo' && !deadline.value,
     })
-    feedback.value = result.message
+    feedback.value = tFeedback(result.message, result.code)
     feedbackError.value = !result.ok
     if (result.ok && result.data) applyOccurrence(result.data)
   } finally {
@@ -127,7 +128,7 @@ async function toggle() {
   feedbackError.value = false
   try {
     const result = await api.togglePlannerTodo(id.value, !occurrence.value.completed)
-    feedback.value = result.message
+    feedback.value = tFeedback(result.message, result.code)
     feedbackError.value = !result.ok
     if (result.ok && result.data) applyOccurrence(result.data)
   } finally {
@@ -137,9 +138,10 @@ async function toggle() {
 
 function remove() {
   uni.showModal({
-    title: 'Delete this occurrence?',
-    content: 'Only this dated instance will be removed. The remaining series stays unchanged.',
-    confirmText: 'Delete',
+    title: t('occurrence.deleteTitle'),
+    content: t('occurrence.deleteContent'),
+    confirmText: t('common.delete'),
+    cancelText: t('common.cancel'),
     success: async (modal) => {
       if (!modal.confirm || busy.value) return
       busy.value = true
@@ -147,7 +149,7 @@ function remove() {
       feedbackError.value = false
       try {
         const result = await api.deletePlannerOccurrence(id.value)
-        feedback.value = result.message
+        feedback.value = tFeedback(result.message, result.code)
         feedbackError.value = !result.ok
         if (result.ok) setTimeout(() => uni.navigateBack(), 400)
       } finally {
@@ -159,55 +161,55 @@ function remove() {
 </script>
 
 <template>
-  <view class="page-shell"><CsHeader back eyebrow="Planner" title="Edit occurrence" />
+  <view class="page-shell"><CsHeader back :eyebrow="t('course.eyebrow')" :title="t('occurrence.title')" />
     <view class="content">
-      <StatePanel v-if="error" title="Occurrence unavailable" :message="error" />
+      <StatePanel v-if="error" :title="t('occurrence.unavailable')" :message="error" />
       <view v-else-if="occurrence" class="form">
-        <view class="identity"><text>{{ occurrence.type }}</text><text v-if="personaAvailable || occurrence.occurrenceCount > 1">Occurrence {{ occurrence.occurrenceNumber }} of {{ occurrence.occurrenceCount }}</text><text v-else>{{ occurrence.actualDate }}</text></view>
-        <text class="label">Title</text><input v-model="title" />
+        <view class="identity"><text>{{ tPlannerType(occurrence.type) }}</text><text v-if="personaAvailable || occurrence.occurrenceCount > 1">{{ t('occurrence.counter', { current: occurrence.occurrenceNumber, total: occurrence.occurrenceCount }) }}</text><text v-else>{{ occurrence.actualDate }}</text></view>
+        <text class="label">{{ t('plannerItem.title') }}</text><input v-model="title" />
 
         <template v-if="apiCourseMode">
-          <text class="label">Start week (semester week)</text>
+          <text class="label">{{ t('course.startWeekNumber') }}</text>
           <input v-model="startWeek" type="number" />
-          <text class="label">Weekday</text>
+          <text class="label">{{ t('course.weekday') }}</text>
           <picker :range="weekdays" :value="weekdayIndex" @change="weekdayIndex = Number(($event as any).detail.value)">
             <view class="input">{{ weekdays[weekdayIndex] }}</view>
           </picker>
           <view class="split">
             <view>
-              <text class="label">Start period</text>
+              <text class="label">{{ t('course.startPeriod') }}</text>
               <picker :range="periods" range-key="period" :value="startPeriodIndex" @change="startPeriodIndex = Number(($event as any).detail.value)">
-                <view class="input">Period {{ periods[startPeriodIndex]?.period }}</view>
+                <view class="input">{{ t('course.period', { period: periods[startPeriodIndex]?.period ?? '' }) }}</view>
               </picker>
             </view>
             <view>
-              <text class="label">End period</text>
+              <text class="label">{{ t('course.endPeriod') }}</text>
               <picker :range="periods" range-key="period" :value="endPeriodIndex" @change="endPeriodIndex = Number(($event as any).detail.value)">
-                <view class="input">Period {{ periods[endPeriodIndex]?.period }}</view>
+                <view class="input">{{ t('course.period', { period: periods[endPeriodIndex]?.period ?? '' }) }}</view>
               </picker>
             </view>
           </view>
-          <text class="label">Classroom · Optional</text><input v-model="room" />
+          <text class="label">{{ t('course.classroom') }}</text><input v-model="room" />
         </template>
 
         <template v-else>
-          <text class="label">Actual date</text><picker mode="date" :value="actualDate" @change="pickDate"><view class="input">{{ actualDate }}</view></picker>
-          <view v-if="occurrence.type !== 'Todo'" class="split"><view><text class="label">Start time</text><picker mode="time" :value="startTime" @change="pickStartTime"><view class="input">{{ startTime }}</view></picker></view><view><text class="label">End time</text><picker mode="time" :value="endTime" @change="pickEndTime"><view class="input">{{ endTime }}</view></picker></view></view>
-          <template v-if="occurrence.type === 'Course'"><text class="label">Classroom · Optional</text><input v-model="room" /></template>
+          <text class="label">{{ t('occurrence.actualDate') }}</text><picker mode="date" :value="actualDate" @change="pickDate"><view class="input">{{ actualDate }}</view></picker>
+          <view v-if="occurrence.type !== 'Todo'" class="split"><view><text class="label">{{ t('plannerItem.startTime') }}</text><picker mode="time" :value="startTime" @change="pickStartTime"><view class="input">{{ startTime }}</view></picker></view><view><text class="label">{{ t('plannerItem.endTime') }}</text><picker mode="time" :value="endTime" @change="pickEndTime"><view class="input">{{ endTime }}</view></picker></view></view>
+          <template v-if="occurrence.type === 'Course'"><text class="label">{{ t('course.classroom') }}</text><input v-model="room" /></template>
           <template v-else-if="personaAvailable || occurrence.type === 'Todo'">
-            <text class="label">Description · Optional</text><textarea v-model="description" />
+            <text class="label">{{ t('plannerItem.description') }}</text><textarea v-model="description" />
             <template v-if="occurrence.type === 'Todo'">
-              <text class="label">Deadline · Optional</text>
-              <picker mode="date" :value="deadline || actualDate" @change="pickDeadline"><view class="input">{{ deadline || 'No deadline' }}</view></picker>
-              <button v-if="deadline" class="clear-deadline" @click="deadline = ''">Clear deadline</button>
+              <text class="label">{{ t('plannerItem.deadline') }}</text>
+              <picker mode="date" :value="deadline || actualDate" @change="pickDeadline"><view class="input">{{ deadline || t('plannerItem.noDeadline') }}</view></picker>
+              <button v-if="deadline" class="clear-deadline" @click="deadline = ''">{{ t('plannerItem.clearDeadline') }}</button>
             </template>
           </template>
         </template>
 
-        <button class="save" :disabled="busy" @click="save">Save This Occurrence</button>
-        <button v-if="occurrence.type === 'Todo'" class="complete" :disabled="busy" @click="toggle">{{ occurrence.completed ? 'Mark Not Completed' : 'Mark Completed' }}</button>
-        <button class="delete" :disabled="busy" @click="remove">Delete This Occurrence</button>
-        <text class="scope">Changes apply only to this instance, not the whole finite series.</text><text class="stable">Stable ID: {{ occurrence.id }}</text>
+        <button class="save" :disabled="busy" @click="save">{{ t('occurrence.save') }}</button>
+        <button v-if="occurrence.type === 'Todo'" class="complete" :disabled="busy" @click="toggle">{{ occurrence.completed ? t('occurrence.markNotCompleted') : t('occurrence.markCompleted') }}</button>
+        <button class="delete" :disabled="busy" @click="remove">{{ t('occurrence.delete') }}</button>
+        <text class="scope">{{ t('occurrence.scope') }}</text><text class="stable">{{ t('occurrence.stableId', { id: occurrence.id }) }}</text>
       </view>
       <text v-if="feedback" class="feedback" :class="{ 'feedback--error': feedbackError }">{{ feedback }}</text>
     </view>

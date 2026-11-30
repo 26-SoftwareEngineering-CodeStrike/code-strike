@@ -3,6 +3,7 @@ import { onShow } from '@dcloudio/uni-app'
 import { ref } from 'vue'
 import type { MyTeamItem, PrototypeActor } from '@codestrike/contracts'
 import { createStudentApiClient } from '../../api/client'
+import { locale, t, tFeedback, tRole, tStatus } from '../../i18n/index'
 import CsBottomNav from '../../components/CsBottomNav.vue'
 import CsHeader from '../../components/CsHeader.vue'
 import PersonaSwitcher from '../../components/PersonaSwitcher.vue'
@@ -22,7 +23,7 @@ const labOpen = ref(false)
 onShow(initialize)
 async function initialize() { if (personaAvailable) { const [available, current] = await Promise.all([api.listPrototypeActors(), api.getPrototypeActor()]); actors.value = available.filter((actor) => ['visitor', 'student-alex', 'student-incomplete', 'captain-alpha', 'alpha-successor', 'captain-delta', 'former-captain-alpha'].includes(actor.id)); actorId.value = current.id } await loadTeams() }
 async function selectActor(id: string) { const result = await api.selectPrototypeActor(id); if (result.ok) actorId.value = id; await loadTeams() }
-async function loadTeams() { loading.value = true; errorMessage.value = ''; const result = await api.listMyTeams(); if (result.ok && result.data) { currentTeams.value = result.data.current; historyTeams.value = result.data.history } else { currentTeams.value = []; historyTeams.value = []; errorMessage.value = result.message } loading.value = false }
+async function loadTeams() { loading.value = true; errorMessage.value = ''; const result = await api.listMyTeams(); if (result.ok && result.data) { currentTeams.value = result.data.current; historyTeams.value = result.data.history } else { currentTeams.value = []; historyTeams.value = []; errorMessage.value = tFeedback(result.message, result.code) } loading.value = false }
 function openRecruitment(teamId: string) { uni.navigateTo({ url: `/pages/teams/recruitment?id=${teamId}` }) }
 function openReview(teamId: string) { uni.navigateTo({ url: `/pages/captain/review?id=${teamId}` }) }
 function openOperations(teamId: string) { uni.navigateTo({ url: `/pages/teams/operations?id=${teamId}` }) }
@@ -33,25 +34,25 @@ function publicationTone(status: string): 'positive' | 'warning' | 'danger' | 'n
 
 <template>
   <view class="page-shell">
-    <CsHeader :demo="personaAvailable" eyebrow="Memberships" title="My teams" @demo="labOpen = true" />
+    <CsHeader :demo="personaAvailable" :eyebrow="t('teams.eyebrow')" :title="t('teams.title')" @demo="labOpen = true" />
     <view class="content">
-      <view class="intro"><text class="intro__title">Your team space</text><text class="intro__copy">Current memberships and captain actions are kept separate from application history.</text></view>
-      <StatePanel v-if="loading" title="Loading your teams" message="Getting your current and past memberships." />
-      <StatePanel v-else-if="errorMessage" title="Student access required" :message="errorMessage" />
+      <view class="intro"><text class="intro__title">{{ t('teams.introTitle') }}</text><text class="intro__copy">{{ t('teams.introCopy') }}</text></view>
+      <StatePanel v-if="loading" :title="t('teams.loadingTitle')" :message="t('teams.loadingMsg')" />
+      <StatePanel v-else-if="errorMessage" :title="t('teams.accessRequired')" :message="errorMessage" />
       <template v-else>
-        <view class="section-head"><text class="section-head__title">Current teams</text><text class="section-head__count">{{ currentTeams.length }}</text></view>
-        <StatePanel v-if="currentTeams.length === 0" compact title="No current team" message="Join a recruiting team or create your own." />
+        <view class="section-head"><text class="section-head__title">{{ t('teams.currentHeading') }}</text><text class="section-head__count">{{ currentTeams.length }}</text></view>
+        <StatePanel v-if="currentTeams.length === 0" compact :title="t('teams.noCurrentTitle')" :message="t('teams.noCurrentMsg')" />
         <view v-for="team in currentTeams" :key="team.membershipId" class="team-card">
-          <view class="team-card__top"><view><text class="competition">{{ team.competitionTitle }}</text><text class="team-name">{{ team.name }}</text></view><StatusBadge :label="team.membershipRole.toUpperCase()" :tone="team.membershipRole === 'Captain' ? 'info' : 'neutral'" /></view>
-          <view class="team-card__status"><StatusBadge :label="team.publication.toUpperCase()" :tone="publicationTone(team.publication)" /><text>{{ team.lifecycle }}</text><text>Recruitment {{ team.recruitmentSwitch.toLowerCase() }}</text></view>
-          <view class="facts"><view><text class="fact__label">Captain</text><text class="fact__value">@{{ team.captainUsername }}</text></view><view><text class="fact__label">Members</text><text class="fact__value">{{ team.memberCount }} / {{ team.capacity }}</text></view></view>
-          <view class="actions"><button v-if="team.canManageRecruitment" class="manage-recruitment" @click="openRecruitment(team.id)">Manage recruitment</button><button v-if="team.canReviewApplications" class="review-applications" @click="openReview(team.id)">Review applications</button><button class="manage-members" @click="openOperations(team.id)">{{ team.canManageMembers ? 'Manage members' : 'View team / Leave' }}</button></view>
+          <view class="team-card__top"><view><text class="competition">{{ team.competitionTitle }}</text><text class="team-name">{{ team.name }}</text></view><StatusBadge :label="tRole(team.membershipRole, true)" :tone="team.membershipRole === 'Captain' ? 'info' : 'neutral'" /></view>
+          <view class="team-card__status"><StatusBadge :label="tStatus(team.publication, true)" :tone="publicationTone(team.publication)" /><text>{{ tStatus(team.lifecycle) }}</text><text>{{ t('teams.recruitmentSwitch', { state: locale === 'zh-CN' ? tStatus(team.recruitmentSwitch) : team.recruitmentSwitch.toLowerCase() }) }}</text></view>
+          <view class="facts"><view><text class="fact__label">{{ t('teams.captain') }}</text><text class="fact__value">@{{ team.captainUsername }}</text></view><view><text class="fact__label">{{ t('teams.members') }}</text><text class="fact__value">{{ team.memberCount }} / {{ team.capacity }}</text></view></view>
+          <view class="actions"><button v-if="team.canManageRecruitment" class="manage-recruitment" @click="openRecruitment(team.id)">{{ t('teams.manageRecruitment') }}</button><button v-if="team.canReviewApplications" class="review-applications" @click="openReview(team.id)">{{ t('teams.reviewApplications') }}</button><button class="manage-members" @click="openOperations(team.id)">{{ team.canManageMembers ? t('teams.manageMembers') : t('teams.viewOrLeave') }}</button></view>
         </view>
 
-        <view class="section-head history-head"><text class="section-head__title">Past teams</text><text class="section-head__count">{{ historyTeams.length }}</text></view>
-        <StatePanel v-if="historyTeams.length === 0" compact title="No team history" message="Ended memberships will appear here." />
-        <view v-for="team in historyTeams" :key="team.membershipId" class="history-card"><view><text class="competition">{{ team.competitionTitle }}</text><text class="history-card__name">{{ team.name }}</text></view><view class="history-card__meta"><StatusBadge label="ENDED MEMBERSHIP" tone="neutral" /><StatusBadge :label="team.lifecycle.toUpperCase()" :tone="team.lifecycle === 'Dissolved' ? 'danger' : 'neutral'" /></view><text class="history-card__note">Team contacts and captain actions are no longer available.</text></view>
-        <view class="global-actions"><button class="create" @click="openCreate">Create a team</button><button @click="openApplications">My applications</button></view>
+        <view class="section-head history-head"><text class="section-head__title">{{ t('teams.pastHeading') }}</text><text class="section-head__count">{{ historyTeams.length }}</text></view>
+        <StatePanel v-if="historyTeams.length === 0" compact :title="t('teams.noHistoryTitle')" :message="t('teams.noHistoryMsg')" />
+        <view v-for="team in historyTeams" :key="team.membershipId" class="history-card"><view><text class="competition">{{ team.competitionTitle }}</text><text class="history-card__name">{{ team.name }}</text></view><view class="history-card__meta"><StatusBadge :label="t('teams.endedBadge')" tone="neutral" /><StatusBadge :label="tStatus(team.lifecycle, true)" :tone="team.lifecycle === 'Dissolved' ? 'danger' : 'neutral'" /></view><text class="history-card__note">{{ t('teams.historyNote') }}</text></view>
+        <view class="global-actions"><button class="create" @click="openCreate">{{ t('teams.createTeam') }}</button><button @click="openApplications">{{ t('teams.myApplications') }}</button></view>
       </template>
     </view>
     <PersonaSwitcher v-if="personaAvailable" :actors="actors" :selected-id="actorId" overlay :open="labOpen" @select="selectActor" @close="labOpen = false" />

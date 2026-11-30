@@ -1,5 +1,9 @@
+<script setup lang="ts">
+import { t } from '../i18n'
+</script>
+
 <template>
-  <el-empty description="Reserved for a later prototype increment">
-    <el-tag effect="plain">No real business API is connected</el-tag>
+  <el-empty :description="t('placeholder.description')">
+    <el-tag effect="plain">{{ t('placeholder.tag') }}</el-tag>
   </el-empty>
 </template>

@@ -10,10 +10,10 @@ import PlaceholderView from '../views/PlaceholderView.vue'
 export const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/', component: DashboardView, meta: { title: 'Dashboard' } },
-    { path: '/competitions', component: live ? () => import('../views/CompetitionsView.vue') : PlaceholderView, meta: { title: 'Competition management' } },
-    { path: '/moderation', component: live ? () => import('../views/ModerationView.vue') : PlaceholderView, meta: { title: 'Moderation queue' } },
-    ...(live ? [{ path: '/login', component: () => import('../views/LoginView.vue') }] : []),
+    { path: '/', component: DashboardView, meta: { title: 'Dashboard', titleKey: 'route.dashboard' } },
+    { path: '/competitions', component: live ? () => import('../views/CompetitionsView.vue') : PlaceholderView, meta: { title: 'Competition management', titleKey: 'route.competitions' } },
+    { path: '/moderation', component: live ? () => import('../views/ModerationView.vue') : PlaceholderView, meta: { title: 'Moderation queue', titleKey: 'route.moderation' } },
+    ...(live ? [{ path: '/login', component: () => import('../views/LoginView.vue'), meta: { title: 'Administrator sign in', titleKey: 'route.login' } }] : []),
   ],
 })
 

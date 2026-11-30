@@ -5,6 +5,7 @@ import type { SchoolPeriod } from '@codestrike/contracts'
 import { createStudentApiClient } from '../../api/client'
 import { toStatePanel } from '../../api/error-presentation'
 import { todayLocalIso } from '../../api/planner'
+import { getWeekdays, locale, t, tFeedback } from '../../i18n/index'
 import CsHeader from '../../components/CsHeader.vue'
 import StatePanel from '../../components/StatePanel.vue'
 
@@ -27,15 +28,15 @@ const selectedDate = ref(todayLocalIso())
 const semesterStartDate = ref('')
 const createdDates = ref<string[]>([])
 
-const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+const weekdays = computed(() => getWeekdays())
 const repeats = Array.from({ length: 12 }, (_, i) => i + 1)
-const preview = computed(() => repeats[repeatIndex.value] + ' weekly occurrence(s), including the selected start week')
+const preview = computed(() => t('course.preview', { count: repeats[repeatIndex.value] }))
 const createdSummary = computed(() => {
   if (createdDates.value.length === 0) return ''
   const [first, ...rest] = createdDates.value
   return rest.length === 0
-    ? `The course was created on ${first}.`
-    : `The course was created on ${first} and ${rest.length} later week(s), ending on ${rest[rest.length - 1]}.`
+    ? t('course.createdSingle', { first })
+    : t('course.createdMulti', { first, rest: rest.length, last: rest[rest.length - 1] })
 })
 
 onLoad(async (options) => {
@@ -61,7 +62,7 @@ onLoad(async (options) => {
     }
   } catch (error) {
     const panel = toStatePanel(error)
-    loadError.value = `${panel.title}. ${panel.message}`
+    loadError.value = `${panel.title}${locale.value === 'zh-CN' ? '：' : '. '}${panel.message}`
   }
 })
 
@@ -75,12 +76,14 @@ function weekMonday(value: string) {
 
 function periodLabel(period?: SchoolPeriod) {
   if (!period) return ''
-  return period.startTime ? `Period ${period.period} · ${period.startTime}` : `Period ${period.period}`
+  const base = t('course.period', { period: period.period })
+  return period.startTime ? `${base} · ${period.startTime}` : base
 }
 
 function endPeriodLabel(period?: SchoolPeriod) {
   if (!period) return ''
-  return period.endTime ? `Period ${period.period} · ${period.endTime}` : `Period ${period.period}`
+  const base = t('course.period', { period: period.period })
+  return period.endTime ? `${base} · ${period.endTime}` : base
 }
 
 function openCreatedDate() {
@@ -107,7 +110,7 @@ async function save() {
       room: room.value,
       repeatCount: repeats[repeatIndex.value],
     })
-    feedback.value = result.message
+    feedback.value = tFeedback(result.message, result.code)
     feedbackError.value = !result.ok
     if (result.ok && result.data) {
       createdDates.value = result.data.occurrences.map((occurrence) => occurrence.actualDate)
@@ -120,64 +123,60 @@ async function save() {
 
 <template>
   <view class="page-shell">
-    <CsHeader back eyebrow="Planner" title="Add course" />
+    <CsHeader back :eyebrow="t('course.eyebrow')" :title="t('course.title')" />
     <view class="content">
       <view class="intro">
-        <text class="intro__title">Add a repeating course</text>
-        <text class="intro__copy">Set the first week, meeting day and period range.</text>
+        <text class="intro__title">{{ t('course.introTitle') }}</text>
+        <text class="intro__copy">{{ t('course.introCopy') }}</text>
       </view>
       <view class="notice">
-        {{
-          personaAvailable
-            ? 'The period table is an example for this prototype, not an official university timetable.'
-            : 'Course dates and clock times are computed by the server from its configured semester start date and period timetable.'
-        }}
+        {{ personaAvailable ? t('course.mockNotice') : t('course.apiNotice') }}
       </view>
       <view class="form">
-        <text class="label">Course name</text>
-        <input v-model="name" class="field-course-name" placeholder="e.g. Design Research" />
+        <text class="label">{{ t('course.name') }}</text>
+        <input v-model="name" class="field-course-name" :placeholder="t('course.namePlaceholder')" />
         <template v-if="personaAvailable">
-          <text class="label">Actual start week (Monday)</text>
+          <text class="label">{{ t('course.actualStartWeek') }}</text>
           <picker mode="date" :value="startWeek" @change="startWeek = ($event as any).detail.value">
             <view class="input">{{ startWeek }}</view>
           </picker>
         </template>
         <template v-else>
-          <text class="label">Start week (semester week)</text>
+          <text class="label">{{ t('course.startWeekNumber') }}</text>
           <input v-model="startWeekNumber" class="field-course-week" type="number" placeholder="1" />
-          <text class="hint">Semester week {{ startWeekNumber }} · semester started {{ semesterStartDate }} · you are adding it for {{ selectedDate }}</text>
+          <text class="hint">{{ t('course.weekHint', { week: startWeekNumber, start: semesterStartDate, date: selectedDate }) }}</text>
         </template>
-        <text class="label">Weekday</text>
+        <text class="label">{{ t('course.weekday') }}</text>
         <picker :range="weekdays" :value="weekdayIndex" @change="weekdayIndex = Number(($event as any).detail.value)">
           <view class="input">{{ weekdays[weekdayIndex] }}</view>
         </picker>
         <view class="split">
           <view>
-            <text class="label">Start period</text>
+            <text class="label">{{ t('course.startPeriod') }}</text>
             <picker :range="periods" range-key="period" :value="startPeriodIndex" @change="startPeriodIndex = Number(($event as any).detail.value)">
               <view class="input">{{ periodLabel(periods[startPeriodIndex]) }}</view>
             </picker>
           </view>
           <view>
-            <text class="label">End period</text>
+            <text class="label">{{ t('course.endPeriod') }}</text>
             <picker :range="periods" range-key="period" :value="endPeriodIndex" @change="endPeriodIndex = Number(($event as any).detail.value)">
               <view class="input">{{ endPeriodLabel(periods[endPeriodIndex]) }}</view>
             </picker>
           </view>
         </view>
-        <text class="label">Classroom · Optional</text>
-        <input v-model="room" class="field-course-room" placeholder="Example Room B204" />
-        <text class="label">Weekly repeat</text>
+        <text class="label">{{ t('course.classroom') }}</text>
+        <input v-model="room" class="field-course-room" :placeholder="t('course.roomPlaceholder')" />
+        <text class="label">{{ t('course.weeklyRepeat') }}</text>
         <picker :range="repeats" :value="repeatIndex" @change="repeatIndex = Number(($event as any).detail.value)">
-          <view class="input">{{ repeats[repeatIndex] }} weeks</view>
+          <view class="input">{{ t('course.weeksCount', { count: repeats[repeatIndex] }) }}</view>
         </picker>
         <text class="preview">{{ preview }}</text>
-        <button class="save" :disabled="saving || loadError !== ''" @click="save">{{ saving ? 'Saving…' : 'Save Course' }}</button>
+        <button class="save" :disabled="saving || loadError !== ''" @click="save">{{ saving ? t('common.saving') : t('course.save') }}</button>
       </view>
       <view v-if="loadError" class="feedback feedback--error">{{ loadError }}</view>
       <view v-if="createdSummary" class="feedback">
         <text>{{ createdSummary }}</text>
-        <button class="goto" @click="openCreatedDate">Open {{ createdDates[0] }} in the planner</button>
+        <button class="goto" @click="openCreatedDate">{{ t('course.openInPlanner', { date: createdDates[0] }) }}</button>
       </view>
       <text v-if="feedback" class="feedback" :class="{ 'feedback--error': feedbackError }">{{ feedback }}</text>
     </view>

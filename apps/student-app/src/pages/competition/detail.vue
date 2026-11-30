@@ -11,6 +11,7 @@ import StatePanel from '../../components/StatePanel.vue'
 import StatusBadge from '../../components/StatusBadge.vue'
 import { createStudentApiClient } from '../../api/client'
 import { toStatePanel } from '../../api/error-presentation'
+import { t, type MessageKey } from '../../i18n/index'
 
 type CommunityTab = 'Overview' | 'Discussion' | 'Resources' | 'Recruitment'
 const api = createStudentApiClient()
@@ -24,6 +25,12 @@ const loading = ref(true)
 const errorMessage = ref('')
 const errorTitle = ref('')
 const tabs: CommunityTab[] = ['Overview', 'Discussion', 'Resources', 'Recruitment']
+const tabKeys: Record<CommunityTab, MessageKey> = {
+  Overview: 'compDetail.tabOverview',
+  Discussion: 'compDetail.tabDiscussion',
+  Resources: 'compDetail.tabResources',
+  Recruitment: 'compDetail.tabRecruitment',
+}
 const isExpired = computed(() => competition.value?.deadlineStatus === 'AfterDeadline')
 
 onLoad(options => {
@@ -39,36 +46,36 @@ function selectTab(tab: CommunityTab) {
   } else activeTab.value = tab
 }
 function openRecruitment(id: string) { uni.navigateTo({ url: `/pages/recruitment/detail?id=${id}` }) }
-function copyOfficialSource() { if (!competition.value) return; uni.setClipboardData({ data: competition.value.officialSourceUrl, success: () => uni.showToast({ title: 'Official source link copied', icon: 'none' }) }) }
-function showPostBoundary() { uni.showModal({ title: 'Posting is not available yet', content: 'Post creation is outside this pilot. Published discussions remain available to browse.', showCancel: false }) }
+function copyOfficialSource() { if (!competition.value) return; uni.setClipboardData({ data: competition.value.officialSourceUrl, success: () => uni.showToast({ title: t('compDetail.sourceCopied'), icon: 'none' }) }) }
+function showPostBoundary() { uni.showModal({ title: t('compDetail.postBoundaryTitle'), content: t('compDetail.postBoundaryContent'), showCancel: false }) }
 const formatDate = (value: string) => value.slice(0, 10)
 </script>
 
 <template>
   <view class="page-shell">
-    <CsHeader back eyebrow="Competition community" :title="competition?.title || 'Competition'" />
+    <CsHeader back :eyebrow="t('compDetail.eyebrow')" :title="competition?.title || t('compDetail.defaultTitle')" />
     <view class="content">
-      <StatePanel v-if="loading" title="Loading competition" message="Getting competition and community details." />
-      <StatePanel v-else-if="errorMessage || !competition" :title="errorTitle || 'Community unavailable'" :message="errorMessage || 'Competition not found.'" action-label="Try again" @action="loadPage" />
+      <StatePanel v-if="loading" :title="t('compDetail.loadingTitle')" :message="t('compDetail.loadingMsg')" />
+      <StatePanel v-else-if="errorMessage || !competition" :title="errorTitle || t('compDetail.errorTitle')" :message="errorMessage || t('compDetail.notFound')" :action-label="t('common.tryAgain')" @action="loadPage" />
       <template v-else>
-        <view v-if="isExpired" class="deadline-banner"><view><text class="deadline-banner__title">Registration has closed</text><text class="deadline-banner__copy">The community, resources and recruitment history remain available.</text></view><StatusBadge label="Closed" tone="warning" /></view>
+        <view v-if="isExpired" class="deadline-banner"><view><text class="deadline-banner__title">{{ t('compDetail.closedBannerTitle') }}</text><text class="deadline-banner__copy">{{ t('compDetail.closedBannerCopy') }}</text></view><StatusBadge :label="t('compDetail.closedBadge')" tone="warning" /></view>
         <view class="identity">
-          <view class="identity__rail"><text class="identity__category">{{ competition.category }}</text><StatusBadge :label="isExpired ? 'Registration closed' : 'Registration open'" :tone="isExpired ? 'warning' : 'positive'" /></view>
+          <view class="identity__rail"><text class="identity__category">{{ competition.category }}</text><StatusBadge :label="isExpired ? t('compDetail.regClosed') : t('compDetail.regOpen')" :tone="isExpired ? 'warning' : 'positive'" /></view>
           <text class="identity__title">{{ competition.title }}</text>
           <text class="identity__description">{{ competition.description }}</text>
-          <view class="identity__stats"><view v-if="!apiMode"><text class="stat__value">{{ competition.community.discussionCount }}</text><text class="stat__label">Discussion posts</text></view><view v-if="!apiMode"><text class="stat__value">{{ competition.community.resourceCount }}</text><text class="stat__label">Shared resources</text></view><view><text class="stat__value">{{ competition.maximumTeamSize }}</text><text class="stat__label">Team limit</text></view></view>
+          <view class="identity__stats"><view v-if="!apiMode"><text class="stat__value">{{ competition.community.discussionCount }}</text><text class="stat__label">{{ t('compDetail.statPosts') }}</text></view><view v-if="!apiMode"><text class="stat__value">{{ competition.community.resourceCount }}</text><text class="stat__label">{{ t('compDetail.statResources') }}</text></view><view><text class="stat__value">{{ competition.maximumTeamSize }}</text><text class="stat__label">{{ t('compDetail.statTeamLimit') }}</text></view></view>
         </view>
 
-        <view class="tabs" role="tablist" aria-label="Competition community sections"><view class="tabs__inner"><button v-for="tab in tabs" :key="tab" class="tabs__item" :class="{ 'tabs__item--active': activeTab === tab }" :aria-selected="activeTab === tab" @click="selectTab(tab)">{{ tab }}</button></view></view>
+        <view class="tabs" role="tablist" :aria-label="t('compDetail.tabsAria')"><view class="tabs__inner"><button v-for="tab in tabs" :key="tab" class="tabs__item" :class="{ 'tabs__item--active': activeTab === tab }" :aria-selected="activeTab === tab" @click="selectTab(tab)">{{ t(tabKeys[tab]) }}</button></view></view>
 
         <view v-if="activeTab === 'Overview'" class="panel-stack">
-          <view class="info-list"><view class="info-row"><text class="info-row__label">Eligibility</text><text class="info-row__value">{{ competition.eligibility }}</text></view><view class="info-row"><text class="info-row__label">Deadline</text><text class="info-row__value">{{ formatDate(competition.registrationDeadline) }}</text></view><view class="info-row"><text class="info-row__label">Team size</text><text class="info-row__value">Up to {{ competition.maximumTeamSize }} people, including the captain</text></view><button class="source-action" @click="copyOfficialSource">Copy official source link</button></view>
-          <button class="next-card" @click="selectTab('Recruitment')"><view><text class="next-card__title">Find a team</text><text class="next-card__copy">Browse published recruitment for this competition</text></view><text class="next-card__arrow">›</text></button>
+          <view class="info-list"><view class="info-row"><text class="info-row__label">{{ t('compDetail.eligibility') }}</text><text class="info-row__value">{{ competition.eligibility }}</text></view><view class="info-row"><text class="info-row__label">{{ t('compDetail.deadline') }}</text><text class="info-row__value">{{ formatDate(competition.registrationDeadline) }}</text></view><view class="info-row"><text class="info-row__label">{{ t('compDetail.teamSize') }}</text><text class="info-row__value">{{ t('compDetail.teamSizeValue', { max: competition.maximumTeamSize }) }}</text></view><button class="source-action" @click="copyOfficialSource">{{ t('compDetail.copySource') }}</button></view>
+          <button class="next-card" @click="selectTab('Recruitment')"><view><text class="next-card__title">{{ t('compDetail.findTeamTitle') }}</text><text class="next-card__copy">{{ t('compDetail.findTeamCopy') }}</text></view><text class="next-card__arrow">›</text></button>
         </view>
         <CommunityFeed v-else-if="activeTab === 'Discussion' && apiMode" :competition-id="competitionId" :refresh="refresh" />
-        <view v-else-if="activeTab === 'Discussion'" class="panel-stack"><view class="community-item"><text class="community-item__meta">Pinned experience</text><text class="community-item__title">How we scoped our first prototype week</text><text class="community-item__copy">A published discussion shared with this competition community.</text></view><button class="secondary-action" @click="showPostBoundary">Write a post</button></view>
-        <view v-else-if="activeTab === 'Resources'" class="panel-stack"><view class="community-item"><text class="community-item__meta">Approved resource</text><text class="community-item__title">Campus innovation submission checklist</text><text class="community-item__copy">A reference shared with students preparing their submission.</text></view></view>
-        <view v-else class="panel-stack"><view class="section-title"><text>Recruiting teams</text><text>{{ recruitments.length }}</text></view><StatePanel v-if="recruitments.length === 0" compact title="No published recruitment" message="The community remains available even when no team is recruiting." /><RecruitmentCard v-for="item in recruitments" :key="item.id" :recruitment="item" @open="openRecruitment" /></view>
+        <view v-else-if="activeTab === 'Discussion'" class="panel-stack"><view class="community-item"><text class="community-item__meta">{{ t('compDetail.pinnedMeta') }}</text><text class="community-item__title">{{ t('compDetail.pinnedTitle') }}</text><text class="community-item__copy">{{ t('compDetail.pinnedCopy') }}</text></view><button class="secondary-action" @click="showPostBoundary">{{ t('compDetail.writePost') }}</button></view>
+        <view v-else-if="activeTab === 'Resources'" class="panel-stack"><view class="community-item"><text class="community-item__meta">{{ t('compDetail.resourceMeta') }}</text><text class="community-item__title">{{ t('compDetail.resourceTitle') }}</text><text class="community-item__copy">{{ t('compDetail.resourceCopy') }}</text></view></view>
+        <view v-else class="panel-stack"><view class="section-title"><text>{{ t('compDetail.recruitingTeams') }}</text><text>{{ recruitments.length }}</text></view><StatePanel v-if="recruitments.length === 0" compact :title="t('compDetail.noRecruitmentTitle')" :message="t('compDetail.noRecruitmentMsg')" /><RecruitmentCard v-for="item in recruitments" :key="item.id" :recruitment="item" @open="openRecruitment" /></view>
       </template>
     </view>
     <CsBottomNav active="Competitions" />
