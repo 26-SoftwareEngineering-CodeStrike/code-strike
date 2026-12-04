@@ -30,6 +30,8 @@ const MAPPING = {
   PlannerItemPageDto: 'ItemPage',
   PlannerCreateResultDto: 'CreateResult',
   PlannerSkippedOccurrenceDto: 'SkippedOccurrence',
+  PlannerTimetable: 'TimetableOut',
+  SchoolPeriod: 'PeriodOut',
   NotificationReadRequest: 'ReadState',
   CommunityPostDto: 'PostOut',
   CommunityCommentDto: 'CommentOut',
@@ -119,14 +121,29 @@ const servedPaths = Object.keys(served.paths).length
 const servedSchemas = Object.keys(schemas).length
 // Preserve the original sprint capture. Check names and methods, including the
 // new personal interaction endpoint, so a missing route cannot be masked by an addition.
-const expectedPaths = { ...captured.paths, '/api/v1/posts/{post_id}/interactions': { get: {} } }
+const expectedPaths = {
+  ...captured.paths,
+  '/api/v1/posts/{post_id}/interactions': { get: {} },
+  '/api/v1/planner/timetable': { get: {} },
+  '/api/v1/profiles/me/update': { post: {} },
+  '/api/v1/competition-submissions/{submission_id}/update': { post: {} },
+  '/api/v1/posts/{post_id}/update': { post: {} },
+  '/api/v1/comments/{comment_id}/update': { post: {} },
+  '/api/v1/notifications/{notification_id}/update': { post: {} },
+  '/api/v1/planner/items/{item_id}/update': { post: {} },
+}
 for (const [path, operations] of Object.entries(expectedPaths)) {
   for (const method of Object.keys(operations)) {
     if (!served.paths[path]?.[method]) failures.push(`missing ${method.toUpperCase()} ${path}`)
   }
 }
 if (Object.keys(expectedPaths).length !== servedPaths) failures.push('unexpected path count')
-const expectedSchemas = [...Object.keys(captured.components.schemas), 'InteractionState']
+const expectedSchemas = [
+  ...Object.keys(captured.components.schemas),
+  'InteractionState',
+  'TimetableOut',
+  'PeriodOut',
+]
 for (const name of expectedSchemas) if (!schemas[name]) failures.push(`missing schema ${name}`)
 if (expectedSchemas.length !== servedSchemas) failures.push('unexpected schema count')
 lines.push(`captured paths/schemas : ${capturedPaths}/${capturedSchemas}`)

@@ -169,19 +169,58 @@ test('a repeating course generates one occurrence per week', { skip }, async () 
 
 test('a period the server does not have is refused with the server code', { skip }, async () => {
   const timetable = await studentApi.getPlannerTimetable(SELECTED_DATE)
+  const maxPeriod = Math.max(...timetable.periods.map((p) => p.period))
   const created = await studentApi.createCourse({
-    name: 'Period Nine',
+    name: 'Out of Range Period',
     actualStartWeek: '2026-11-23',
     startWeek: timetable.startWeek,
     weekday: timetable.weekday,
-    startPeriod: 9,
-    endPeriod: 12,
+    startPeriod: maxPeriod + 1,
+    endPeriod: maxPeriod + 2,
     room: 'Nowhere',
     repeatCount: 1,
   })
   assert.equal(created.ok, false)
   assert.equal(created.code, 'PLANNER_PERIOD_UNKNOWN')
   assert.match(created.message, /not configured/i)
+})
+
+test('evening periods 9-12 and repeating k/N occurrence metadata survive reload and single delete', { skip }, async () => {
+  const timetable = await studentApi.getPlannerTimetable('2026-12-04')
+  const maxPeriod = Math.max(...timetable.periods.map((p) => p.period))
+  if (maxPeriod < 12) return
+  const created = await studentApi.createCourse({
+    name: 'Beta Evening Studio',
+    actualStartWeek: '2026-11-30',
+    startWeek: timetable.startWeek,
+    weekday: timetable.weekday,
+    startPeriod: 9,
+    endPeriod: 12,
+    room: 'Lab 402',
+    repeatCount: 4,
+  })
+  assert.equal(created.ok, true, created.message)
+  assert.equal(created.data.createdCount, 4)
+  assert.equal(created.data.occurrences[0].startTime, '19:00:00')
+  assert.equal(created.data.occurrences[0].endTime, '22:25:00')
+  assert.deepEqual(
+    created.data.occurrences.map((o) => [o.occurrenceNumber, o.occurrenceCount]),
+    [[1, 4], [2, 4], [3, 4], [4, 4]],
+  )
+
+  const weekView = await studentApi.getPlannerView('2026-12-04', 'Week')
+  assert.equal(weekView.ok, true)
+  const firstInWeek = weekView.data.occurrences.find((o) => o.id === created.data.occurrences[0].id)
+  assert.ok(firstInWeek)
+  assert.equal(firstInWeek.occurrenceNumber, 1)
+  assert.equal(firstInWeek.occurrenceCount, 4)
+
+  const deleted = await studentApi.deletePlannerOccurrence(created.data.occurrences[1].id)
+  assert.equal(deleted.ok, true)
+  const thirdAfter = await studentApi.getPlannerOccurrence(created.data.occurrences[2].id)
+  assert.equal(thirdAfter.ok, true)
+  assert.equal(thirdAfter.data.occurrenceNumber, 2)
+  assert.equal(thirdAfter.data.occurrenceCount, 3)
 })
 
 test('a timed plan and a to-do can be added, edited, completed, undone and deleted', { skip }, async () => {
