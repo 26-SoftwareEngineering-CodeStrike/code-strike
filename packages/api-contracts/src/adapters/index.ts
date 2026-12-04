@@ -419,8 +419,8 @@ export function toPlannerOccurrence(
     description: dto.description ?? undefined,
     deadline: dto.deadline ?? undefined,
     completed: dto.completed,
-    occurrenceNumber: context.occurrenceNumber ?? 1,
-    occurrenceCount: context.occurrenceCount ?? 1,
+    occurrenceNumber: context.occurrenceNumber ?? dto.occurrenceNumber ?? 1,
+    occurrenceCount: context.occurrenceCount ?? dto.occurrenceCount ?? 1,
   }
 }
 

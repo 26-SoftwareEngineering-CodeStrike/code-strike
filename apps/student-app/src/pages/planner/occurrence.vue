@@ -32,6 +32,21 @@ const busy = ref(false)
 
 const weekdays = computed(() => getWeekdays())
 const apiCourseMode = computed(() => !personaAvailable && occurrence.value?.type === 'Course')
+const periodOptions = computed(() =>
+  periods.value.map((period) => ({
+    ...period,
+    label: periodRangeLabel(period),
+  })),
+)
+
+function periodRangeLabel(period?: SchoolPeriod) {
+  if (!period) return ''
+  const base = t('course.period', { period: period.period })
+  const start = formatPlannerTime(period.startTime)
+  const end = formatPlannerTime(period.endTime)
+  if (start && end) return `${base} · ${start}–${end}`
+  return start ? `${base} · ${start}` : base
+}
 
 onLoad(async (options) => {
   id.value = typeof options?.id === 'string' ? decodeURIComponent(options.id) : ''
@@ -178,14 +193,14 @@ function remove() {
           <view class="split">
             <view>
               <text class="label">{{ t('course.startPeriod') }}</text>
-              <picker :range="periods" range-key="period" :value="startPeriodIndex" @change="startPeriodIndex = Number(($event as any).detail.value)">
-                <view class="input">{{ t('course.period', { period: periods[startPeriodIndex]?.period ?? '' }) }}</view>
+              <picker :range="periodOptions" range-key="label" :value="startPeriodIndex" @change="startPeriodIndex = Number(($event as any).detail.value)">
+                <view class="input">{{ periodRangeLabel(periods[startPeriodIndex]) }}</view>
               </picker>
             </view>
             <view>
               <text class="label">{{ t('course.endPeriod') }}</text>
-              <picker :range="periods" range-key="period" :value="endPeriodIndex" @change="endPeriodIndex = Number(($event as any).detail.value)">
-                <view class="input">{{ t('course.period', { period: periods[endPeriodIndex]?.period ?? '' }) }}</view>
+              <picker :range="periodOptions" range-key="label" :value="endPeriodIndex" @change="endPeriodIndex = Number(($event as any).detail.value)">
+                <view class="input">{{ periodRangeLabel(periods[endPeriodIndex]) }}</view>
               </picker>
             </view>
           </view>

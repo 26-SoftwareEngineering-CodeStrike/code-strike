@@ -181,3 +181,103 @@ test('the mock transport keeps its own period table and the mock mode is unchang
   assert.equal(periods[0].startTime, '08:00')
   assert.equal(mockApi.personaSwitchingAvailable, true)
 })
+
+test('planner patch validation rejects inverted periods and non-positive startWeek', async () => {
+  const {
+    buildPlannerPatchPayload,
+    resolveCoursePreviewDate,
+    setPendingPlannerFocusDate,
+    consumePendingPlannerFocusDate,
+  } = await import('../src/api/planner.ts')
+
+  assert.throws(
+    () =>
+      buildPlannerPatchPayload('Course', {
+        title: 'Evening Seminar',
+        actualDate: '2026-12-04',
+        startWeek: 13,
+        weekday: 5,
+        startPeriod: 11,
+        endPeriod: 9,
+      }),
+    /End period must not precede start period/,
+  )
+
+  assert.throws(
+    () =>
+      buildPlannerPatchPayload('Course', {
+        title: 'Evening Seminar',
+        actualDate: '2026-12-04',
+        startWeek: 0,
+        weekday: 5,
+        startPeriod: 9,
+        endPeriod: 10,
+      }),
+    /Start week must be a whole number/,
+  )
+
+  const validPatch = buildPlannerPatchPayload('Course', {
+    title: 'Evening Seminar',
+    actualDate: '2026-12-04',
+    startWeek: 13,
+    weekday: 5,
+    startPeriod: 9,
+    endPeriod: 12,
+    room: 'Lab 402',
+  })
+  assert.deepEqual(validPatch, {
+    title: 'Evening Seminar',
+    room: 'Lab 402',
+    startWeek: 13,
+    weekday: 5,
+    startPeriod: 9,
+    endPeriod: 12,
+  })
+
+  assert.equal(resolveCoursePreviewDate('2026-09-07', 13, 5), '2026-12-04')
+  assert.equal(resolveCoursePreviewDate('2026-09-07', 1, 1), '2026-09-07')
+
+  setPendingPlannerFocusDate('2026-12-04')
+  assert.equal(consumePendingPlannerFocusDate(), '2026-12-04')
+  assert.equal(consumePendingPlannerFocusDate(), '')
+})
+
+test('planner view preserves server-computed occurrenceNumber and occurrenceCount (k/N)', async () => {
+  const { api } = recordingClient({
+    'GET /planner/week': () => ({
+      items: [
+        {
+          id: 'occ-2',
+          recurrenceId: 'rec-1',
+          kind: 'Course',
+          title: 'Evening Lab',
+          date: '2026-12-11',
+          startTime: '19:00:00',
+          endTime: '20:40:00',
+          startWeek: 14,
+          weekday: 5,
+          startPeriod: 9,
+          endPeriod: 10,
+          room: 'Lab 402',
+          description: null,
+          deadline: null,
+          completed: false,
+          occurrenceNumber: 2,
+          occurrenceCount: 4,
+          createdAt: '2026-12-04T10:00:00',
+          updatedAt: '2026-12-04T10:00:00',
+        },
+      ],
+      total: 1,
+      page: 1,
+      pageSize: 100,
+      startDate: '2026-12-07',
+      endDate: '2026-12-13',
+    }),
+  })
+
+  const view = await api.getPlannerView('2026-12-11', 'Week')
+  assert.equal(view.ok, true)
+  assert.equal(view.data.occurrences[0].occurrenceNumber, 2)
+  assert.equal(view.data.occurrences[0].occurrenceCount, 4)
+})
