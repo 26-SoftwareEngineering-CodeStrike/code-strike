@@ -4,7 +4,7 @@ import { computed, ref } from 'vue'
 import type { PlannerOccurrence, PlannerViewMode, PrototypeActor } from '@codestrike/contracts'
 import { createStudentApiClient } from '../../api/client'
 import { toStatePanel } from '../../api/error-presentation'
-import { formatPlannerDeadline, formatPlannerTime, todayLocalIso } from '../../api/planner'
+import { consumePendingPlannerFocusDate, formatPlannerDeadline, formatPlannerTime, todayLocalIso } from '../../api/planner'
 import { t, tFeedback, tPlannerType } from '../../i18n/index'
 import CsBottomNav from '../../components/CsBottomNav.vue'
 import CsHeader from '../../components/CsHeader.vue'
@@ -42,6 +42,8 @@ onLoad((options) => {
 onShow(initialize)
 
 async function initialize() {
+  const focusDate = consumePendingPlannerFocusDate()
+  if (focusDate) selectedDate.value = focusDate
   if (personaAvailable) {
     const [available, current] = await Promise.all([
       api.listPrototypeActors(),
