@@ -241,6 +241,8 @@ export interface PlannerItemDto {
   description: string | null
   deadline: string | null
   completed: boolean
+  occurrenceNumber?: number
+  occurrenceCount?: number
   createdAt: string
   updatedAt: string
 }

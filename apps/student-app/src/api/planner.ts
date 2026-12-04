@@ -42,6 +42,35 @@ export function todayLocalIso(now = new Date()): string {
   return `${year}-${month}-${day}`
 }
 
+let pendingPlannerFocusDate = ''
+
+export function setPendingPlannerFocusDate(date: string): void {
+  pendingPlannerFocusDate = /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : ''
+}
+
+export function consumePendingPlannerFocusDate(): string {
+  const next = pendingPlannerFocusDate
+  pendingPlannerFocusDate = ''
+  return next
+}
+
+export function resolveCoursePreviewDate(
+  weekOneMonday: string,
+  startWeek: number,
+  weekday: number,
+): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(weekOneMonday)) return ''
+  if (!Number.isInteger(startWeek) || startWeek < 1) return ''
+  if (!Number.isInteger(weekday) || weekday < 1 || weekday > 7) return ''
+  const [y, m, d] = weekOneMonday.split('-').map(Number)
+  const dt = new Date(Date.UTC(y, m - 1, d))
+  dt.setUTCDate(dt.getUTCDate() + (startWeek - 1) * 7 + (weekday - 1))
+  const year = dt.getUTCFullYear()
+  const month = String(dt.getUTCMonth() + 1).padStart(2, '0')
+  const day = String(dt.getUTCDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
 export function buildCourseCreatePayload(input: CreateCourseInput): PlannerCourseCreateRequest {
   const title = input.name.trim()
   if (!title) throw new Error('Course name is required.')
@@ -116,10 +145,37 @@ export function buildPlannerPatchPayload(
       title,
       room: input.room?.trim() || null,
     }
-    if (input.startWeek !== undefined) patch.startWeek = input.startWeek
-    if (input.weekday !== undefined) patch.weekday = input.weekday
-    if (input.startPeriod !== undefined) patch.startPeriod = input.startPeriod
-    if (input.endPeriod !== undefined) patch.endPeriod = input.endPeriod
+    if (input.startWeek !== undefined) {
+      if (!Number.isInteger(input.startWeek) || input.startWeek < 1) {
+        throw new Error('Start week must be a whole number of at least 1.')
+      }
+      patch.startWeek = input.startWeek
+    }
+    if (input.weekday !== undefined) {
+      if (!Number.isInteger(input.weekday) || input.weekday < 1 || input.weekday > 7) {
+        throw new Error('Choose a weekday from Monday to Sunday.')
+      }
+      patch.weekday = input.weekday
+    }
+    if (input.startPeriod !== undefined) {
+      if (!Number.isInteger(input.startPeriod) || input.startPeriod < 1) {
+        throw new Error('End period must not precede start period.')
+      }
+      patch.startPeriod = input.startPeriod
+    }
+    if (input.endPeriod !== undefined) {
+      if (!Number.isInteger(input.endPeriod) || input.endPeriod < 1) {
+        throw new Error('End period must not precede start period.')
+      }
+      patch.endPeriod = input.endPeriod
+    }
+    if (
+      patch.startPeriod !== undefined &&
+      patch.endPeriod !== undefined &&
+      patch.startPeriod > patch.endPeriod
+    ) {
+      throw new Error('End period must not precede start period.')
+    }
     return patch
   }
   if (kind === 'TimedPlan') {
@@ -194,7 +250,10 @@ export function createPlannerApi(transport: ApiTransport) {
         createdCount: total,
         skippedDuplicateCount: result.skipped.length,
         occurrences: result.items.map((row, index) =>
-          toPlannerOccurrence(row, { occurrenceNumber: index + 1, occurrenceCount: Math.max(total, 1) }),
+          toPlannerOccurrence(row, {
+            occurrenceNumber: row.occurrenceNumber ?? index + 1,
+            occurrenceCount: row.occurrenceCount ?? Math.max(total, 1),
+          }),
         ),
       }
     },
@@ -208,7 +267,10 @@ export function createPlannerApi(transport: ApiTransport) {
       })
       const total = result.items.length
       return result.items.map((row, index) =>
-        toPlannerOccurrence(row, { occurrenceNumber: index + 1, occurrenceCount: Math.max(total, 1) }),
+        toPlannerOccurrence(row, {
+          occurrenceNumber: row.occurrenceNumber ?? index + 1,
+          occurrenceCount: row.occurrenceCount ?? Math.max(total, 1),
+        }),
       )
     },
     async getOccurrence(itemId: string): Promise<PlannerOccurrence> {

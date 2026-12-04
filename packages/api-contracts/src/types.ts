@@ -212,6 +212,7 @@ export interface SchoolPeriod {
 export interface PlannerTimetable {
   semesterStartDate: string
   weekOneMonday: string
+  currentTeachingWeek?: number
   periods: SchoolPeriod[]
   date?: string
   startWeek?: number
