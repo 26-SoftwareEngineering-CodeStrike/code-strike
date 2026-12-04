@@ -105,6 +105,8 @@ class ItemOut(Schema):
     description: str | None
     deadline: datetime | None
     completed: bool
+    occurrence_number: int = 1
+    occurrence_count: int = 1
     created_at: datetime
     updated_at: datetime
 
@@ -139,6 +141,7 @@ class TimetableOut(Schema):
 
     semester_start_date: str
     week_one_monday: str
+    current_teaching_week: int | None = None
     periods: list[PeriodOut]
     date: Date | None = None
     start_week: int | None = None

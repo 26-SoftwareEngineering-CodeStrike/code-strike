@@ -1,5 +1,5 @@
 """All database access, including authentication and reads, is transactional."""
-from datetime import date, time, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 from hashlib import sha256
 import json
 
@@ -16,6 +16,8 @@ from app.modules.planner.schemas import (
     CourseCreate, CreateResult, ItemCreate, ItemOut, ItemPage, ItemPatch,
     PeriodOut, SkippedOccurrence, TimedPlanCreate, TimetableOut, TodoCreate,
 )
+
+_BEIJING_TZ = timezone(timedelta(hours=8))
 
 
 def _actor(session: Session, token: str, lock: bool = False):
@@ -88,15 +90,46 @@ def timetable(session: Session, token: str, selected_date: date | None) -> Timet
         if selected_date is not None:
             start_week = (selected_date - monday).days // 7 + 1
             weekday = selected_date.isoweekday()
+        today_beijing = datetime.now(_BEIJING_TZ).date()
+        current_teaching_week = max(1, (today_beijing - monday).days // 7 + 1)
         return TimetableOut(
             semester_start_date=semester.isoformat(),
             week_one_monday=monday.isoformat(),
+            current_teaching_week=current_teaching_week,
             periods=[PeriodOut(period=number, start_time=start, end_time=end)
                      for number, (start, end) in sorted(periods.items())],
             date=selected_date,
             start_week=start_week,
             weekday=weekday,
         )
+
+
+def _to_item_outs(session: Session, rows: list[PlannerItem]) -> list[ItemOut]:
+    """Serialize planner rows with surviving-series (occurrenceNumber, occurrenceCount)."""
+    if not rows:
+        return []
+    recurrence_ids = sorted({row.recurrence_id for row in rows if row.recurrence_id})
+    positions: dict[str, tuple[int, int]] = {}
+    if recurrence_ids:
+        siblings = session.execute(
+            select(PlannerItem.id, PlannerItem.recurrence_id)
+            .where(PlannerItem.recurrence_id.in_(recurrence_ids))
+            .order_by(PlannerItem.date, PlannerItem.start_time, PlannerItem.id)
+        ).all()
+        grouped: dict[str, list[str]] = {}
+        for item_id, rec_id in siblings:
+            grouped.setdefault(rec_id, []).append(item_id)
+        for item_ids in grouped.values():
+            total = len(item_ids)
+            for idx, item_id in enumerate(item_ids, start=1):
+                positions[item_id] = (idx, total)
+    results: list[ItemOut] = []
+    for row in rows:
+        out = ItemOut.model_validate(row)
+        occ_num, occ_total = positions.get(row.id, (1, 1))
+        results.append(out.model_copy(update={"occurrence_number": occ_num,
+                                              "occurrence_count": occ_total}))
+    return results
 
 
 def _key(owner_id: str, values: dict) -> str | None:
@@ -130,7 +163,7 @@ def create_item(session: Session, token: str, data: ItemCreate) -> CreateResult:
         except OverflowError as exc:
             raise DomainError("PLANNER_DATE_RANGE", "Recurrence exceeds the supported calendar.", 422) from exc
         batch = None
-        items, skipped = [], []
+        created_rows, skipped = [], []
         for offset in range(data.occurrence_count):
             instance = {**values, "date": values["date"] + timedelta(weeks=offset)}
             if instance.get("start_week") is not None:
@@ -150,8 +183,8 @@ def create_item(session: Session, token: str, data: ItemCreate) -> CreateResult:
                                recurrence_id=batch.id if batch else None)
             session.add(item)
             session.flush()
-            items.append(ItemOut.model_validate(item))
-        return CreateResult(items=items, skipped=skipped)
+            created_rows.append(item)
+        return CreateResult(items=_to_item_outs(session, created_rows), skipped=skipped)
 
 
 def _owned(session: Session, owner_id: str, item_id: str, lock: bool = False) -> PlannerItem:
@@ -165,7 +198,7 @@ def _owned(session: Session, owner_id: str, item_id: str, lock: bool = False) ->
 def get_item(session: Session, token: str, item_id: str) -> ItemOut:
     with session.begin():
         actor = _actor(session, token)
-        return ItemOut.model_validate(_owned(session, actor.id, item_id))
+        return _to_item_outs(session, [_owned(session, actor.id, item_id)])[0]
 
 
 def update_item(session: Session, token: str, item_id: str, patch: ItemPatch) -> ItemOut:
@@ -200,7 +233,7 @@ def update_item(session: Session, token: str, item_id: str, patch: ItemPatch) ->
             item.completed = changes["completed"]
         item.course_key = key
         session.flush()
-        return ItemOut.model_validate(item)
+        return _to_item_outs(session, [item])[0]
 
 
 def delete_item(session: Session, token: str, item_id: str) -> None:
@@ -223,5 +256,5 @@ def list_items(session: Session, token: str, selected_date: date, view: str,
         rows = session.scalars(select(PlannerItem).where(*predicate)
                                .order_by(PlannerItem.date, PlannerItem.start_time, PlannerItem.id)
                                .offset((page - 1) * page_size).limit(page_size)).all()
-        return ItemPage(items=[ItemOut.model_validate(row) for row in rows], total=total,
+        return ItemPage(items=_to_item_outs(session, rows), total=total,
                         page=page, page_size=page_size, start_date=start, end_date=end)

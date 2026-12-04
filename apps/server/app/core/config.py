@@ -4,6 +4,34 @@ from functools import lru_cache
 
 from pydantic import BaseModel, ConfigDict, Field
 
+DEFAULT_PERIOD_TIMES: dict[str, list[str]] = {
+    "1": ["08:00", "08:45"],
+    "2": ["08:55", "09:40"],
+    "3": ["10:00", "10:45"],
+    "4": ["10:55", "11:40"],
+    "5": ["14:00", "14:45"],
+    "6": ["14:55", "15:40"],
+    "7": ["16:00", "16:45"],
+    "8": ["16:55", "17:40"],
+    "9": ["19:00", "19:45"],
+    "10": ["19:55", "20:40"],
+    "11": ["20:50", "21:35"],
+    "12": ["21:40", "22:25"],
+}
+
+
+def _parse_period_times(raw: str | None, semester_start_date: str | None) -> dict[str, list[str]]:
+    """Parse PERIOD_TIMES JSON, falling back to 1-12 defaults only when unset/blank."""
+    if raw is None or not raw.strip():
+        if semester_start_date:
+            return {k: list(v) for k, v in DEFAULT_PERIOD_TIMES.items()}
+        return {}
+    try:
+        parsed = json.loads(raw)
+    except json.JSONDecodeError:
+        return {}
+    return parsed if isinstance(parsed, dict) else {}
+
 
 class Settings(BaseModel):
     model_config = ConfigDict(frozen=True)
@@ -52,7 +80,9 @@ class Settings(BaseModel):
             smtp_from=os.getenv("SMTP_FROM") or None,
             smtp_starttls=os.getenv("SMTP_STARTTLS", "true").lower() in {"1", "true", "yes"},
             semester_start_date=os.getenv("SEMESTER_START_DATE") or None,
-            period_times=json.loads(os.getenv("PERIOD_TIMES", "{}")),
+            period_times=_parse_period_times(
+                os.getenv("PERIOD_TIMES"), os.getenv("SEMESTER_START_DATE") or None
+            ),
             cors_origins=[x.strip() for x in os.getenv("CORS_ORIGINS", "").split(",") if x.strip()],
         )
 
