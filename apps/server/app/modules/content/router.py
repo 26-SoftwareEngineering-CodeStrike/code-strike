@@ -85,12 +85,12 @@ def undo(post_id: str, kind: InteractionKind, token: str = Depends(bearer_token)
     return service.interact(session, token, post_id, kind, False)
 
 
-@router.get('/me/posts')
+@router.get('/me/posts', response_model=list[PostOut])
 def mine(offset: int = Query(0, ge=0), limit: int = Query(50, ge=1, le=100), token: str = Depends(bearer_token), session: Session = Depends(get_session)):
     return service.my_posts(session, token, offset, limit)
 
 
-@router.get('/me/favorites')
+@router.get('/me/favorites', response_model=list[PostOut])
 def favorites(offset: int = Query(0, ge=0), limit: int = Query(50, ge=1, le=100), token: str = Depends(bearer_token), session: Session = Depends(get_session)):
     return service.my_posts(session, token, offset, limit, True)
 
