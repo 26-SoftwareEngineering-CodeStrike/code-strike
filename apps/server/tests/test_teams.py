@@ -4,7 +4,7 @@ import pytest
 from sqlalchemy import select
 from app.modules.competitions.models import Community, Competition
 from app.modules.profiles.models import ProfileSkill
-from app.modules.teams.models import Application, Membership, Team, now
+from app.modules.teams.models import Application, Team, now
 
 
 @pytest.fixture
@@ -173,7 +173,7 @@ def test_dissolution_history_notifications_and_ownership(client, team_factory, m
 def test_creation_invalidates_other_pending(client, team_factory, make_user, competition, db_session_factory):
     team, _, _, _ = team_factory()
     uid, student = make_user(complete=True)
-    a = apply(client, team, student)
+    apply(client, team, student)
     with db_session_factory() as s:
         skills = list(s.scalars(select(ProfileSkill.skill_id).where(ProfileSkill.user_id == uid)))
     r = client.post("/api/v1/teams", headers=student, json=dict(competitionId=competition, name="Own Team",

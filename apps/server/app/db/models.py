@@ -8,3 +8,9 @@ from app.modules.moderation import models as moderation
 from app.modules.teams import models as teams
 from app.modules.notifications import models as notifications
 from app.modules.planner import models as planner
+
+# Importing each module registers its ORM classes on Base.metadata, which Alembic
+# autogenerate and the test schema fixtures resolve against. The names are never
+# referenced, so they are declared as the registry's public surface.
+__all__ = ["auth", "profiles", "skills", "competitions", "content", "moderation",
+           "teams", "notifications", "planner"]

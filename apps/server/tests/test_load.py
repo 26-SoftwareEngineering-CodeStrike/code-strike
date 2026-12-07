@@ -6,6 +6,9 @@ import json
 import pytest
 from test_teams import competition, team_factory
 
+# Both are re-exported so pytest can resolve them as fixture parameters here.
+__all__ = ["competition", "team_factory"]
+
 
 def test_twenty_user_mixed_workload(client, db_session_factory, make_user, admin_headers,
                                   team_factory, competition, record_property):
