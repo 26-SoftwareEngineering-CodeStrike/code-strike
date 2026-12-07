@@ -217,7 +217,7 @@ test('community post lifecycle: private draft, protected image, comments, intera
     (err) => err.status === 403,
   )
 
-  // 4. Like and Favorite toggle persisted across fresh client reload.
+  // 4. Like and Favorite toggle persisted across fresh client reload, plus B2 myFavorites & myPosts hub APIs.
   await reader.api.community.interact(created.id, 'Like', true)
   await reader.api.community.interact(created.id, 'Favorite', true)
   const freshReader = makeClient(readerAuth.accessToken).api
@@ -228,6 +228,9 @@ test('community post lifecycle: private draft, protected image, comments, intera
   assert.equal(thread.comments.length, 2)
   assert.equal(thread.comments.find((c) => c.id === reply.id).parentId, comment.id)
 
+  const readerFavorites = await freshReader.community.myFavorites()
+  assert.equal(readerFavorites.some((row) => row.id === created.id && row.competitionId === comp.id), true)
+
   // 5. Author edit creates pending revision without replacing approved public text until approved.
   const editRev = await author.api.community.editPost(created.id, {
     text: 'Revised text awaiting moderation.',
@@ -237,6 +240,16 @@ test('community post lifecycle: private draft, protected image, comments, intera
   assert.equal(editRev.status, 'Pending')
   const stillOld = await anonymous.api.community.thread(created.id, false, false)
   assert.equal(stillOld.post.text, 'Initial strategy discussion with attachment.')
+
+  const authorMine = await author.api.community.myPosts()
+  const authorRow = authorMine.find((row) => row.id === created.id)
+  assert.ok(authorRow)
+  assert.equal(authorRow.status, 'Pending')
+
+  // Unfavoriting removes the post from /me/favorites.
+  await reader.api.community.interact(created.id, 'Favorite', false)
+  const readerFavoritesAfter = await freshReader.community.myFavorites()
+  assert.equal(readerFavoritesAfter.some((row) => row.id === created.id), false)
 
   // Delete own comment & post cleanly.
   await reader.api.community.deleteComment(comment.id)
