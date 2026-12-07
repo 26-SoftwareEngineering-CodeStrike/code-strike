@@ -35,8 +35,11 @@ export function createCommunityApi(transport: ApiTransport) {
   }
 
   const myPosts = () => list<CommunityPostDto>('/me/posts', true)
+  const myFavorites = () => list<CommunityPostDto>('/me/favorites', true)
 
   return {
+    myPosts,
+    myFavorites,
     async feed(competitionId: string, signedIn: boolean) {
       const [published, mine] = await Promise.all([
         list<CommunityPostDto>(`/competitions/${id(competitionId)}/posts`),

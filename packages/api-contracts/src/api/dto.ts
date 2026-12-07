@@ -172,6 +172,26 @@ export interface LoginRequest {
   password: string
 }
 
+export interface PasswordChangeRequest {
+  currentPassword: string
+  newPassword: string
+}
+
+export interface EmailCodeRequest {
+  email: string
+}
+
+export interface EmailVerifyRequest {
+  email: string
+  code: string
+}
+
+export interface PasswordRecoveryRequest {
+  email: string
+  code: string
+  newPassword: string
+}
+
 export interface MessageDto {
   message: string
 }

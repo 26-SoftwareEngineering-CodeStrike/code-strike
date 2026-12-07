@@ -9,9 +9,14 @@ import type {
   CreatePlannerItemInput,
   CreateTeamInput,
   CourseCreationResult,
+  EmailCodeRequest,
+  EmailVerifyRequest,
+  MessageDto,
   MockCommandResult,
   MyTeamItem,
   MyTeamsView,
+  PasswordChangeRequest,
+  PasswordRecoveryRequest,
   PlannerOccurrence,
   PlannerTimetable,
   PlannerView,
@@ -123,6 +128,11 @@ export interface StudentApiClient {
   register(input: RegisterRequest): Promise<TokenDto>
   login(input: LoginRequest): Promise<TokenDto>
   logout(): Promise<void>
+  changePassword(input: PasswordChangeRequest): Promise<MessageDto>
+  requestEmailCode(input: EmailCodeRequest): Promise<MessageDto>
+  verifyEmail(input: EmailVerifyRequest): Promise<MessageDto>
+  requestPasswordRecoveryCode(input: EmailCodeRequest): Promise<MessageDto>
+  recoverPassword(input: PasswordRecoveryRequest): Promise<MessageDto>
   restoreSession(): Promise<UserDto | null>
   getProfile(): Promise<ProfileDto>
   saveProfile(input: ProfileUpdateRequest): Promise<ProfileDto>
@@ -1008,6 +1018,58 @@ function buildStudentApiClient(transport: ApiTransport, mode: TransportMode): St
       } finally {
         clearSession()
       }
+    },
+    changePassword: async (input) => {
+      if (!api) return needsApiBackend('changePassword')
+      const result = await transport.request<MessageDto>({
+        path: '/auth/password/change',
+        method: 'POST',
+        body: input,
+        auth: 'required',
+      })
+      clearSession()
+      return result
+    },
+    requestEmailCode: (input) => {
+      if (!api) return needsApiBackend('requestEmailCode')
+      return transport.request<MessageDto>({
+        path: '/auth/email/code',
+        method: 'POST',
+        body: input,
+        auth: 'required',
+      })
+    },
+    verifyEmail: async (input) => {
+      if (!api) return needsApiBackend('verifyEmail')
+      const result = await transport.request<MessageDto>({
+        path: '/auth/email/verify',
+        method: 'POST',
+        body: input,
+        auth: 'required',
+      })
+      try {
+        const user = await transport.request<UserDto>({ path: '/auth/me', auth: 'required' })
+        applySessionUser(user)
+      } catch {
+        // Keep the verification result; the next restoreSession() refreshes the user record.
+      }
+      return result
+    },
+    requestPasswordRecoveryCode: (input) => {
+      if (!api) return needsApiBackend('requestPasswordRecoveryCode')
+      return transport.request<MessageDto>({
+        path: '/auth/password/recovery/code',
+        method: 'POST',
+        body: input,
+      })
+    },
+    recoverPassword: (input) => {
+      if (!api) return needsApiBackend('recoverPassword')
+      return transport.request<MessageDto>({
+        path: '/auth/password/recovery',
+        method: 'POST',
+        body: input,
+      })
     },
     restoreSession: async () => {
       if (!api) return null
