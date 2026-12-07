@@ -1,0 +1,220 @@
+<script setup lang="ts">
+import { onUnmounted, ref } from 'vue'
+import { ApiError } from '@codestrike/contracts/http'
+import { createStudentApiClient } from '../../api/client'
+import { toStatePanel } from '../../api/error-presentation'
+import { t } from '../../i18n/index'
+import CsHeader from '../../components/CsHeader.vue'
+
+const EMAIL_PATTERN = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\.[a-z]{2,63}$/i
+const CODE_PATTERN = /^\d{6}$/
+
+const api = createStudentApiClient()
+const email = ref('')
+const code = ref('')
+const newPassword = ref('')
+const confirmPassword = ref('')
+
+const sending = ref(false)
+const submitting = ref(false)
+const cooldownSeconds = ref(0)
+const completed = ref(false)
+
+const feedbackTitle = ref('')
+const feedbackMessage = ref('')
+const feedbackKind = ref<'success' | 'warn' | 'error' | ''>('')
+
+let cooldownTimer: ReturnType<typeof setInterval> | null = null
+
+onUnmounted(() => {
+  if (cooldownTimer) clearInterval(cooldownTimer)
+})
+
+function startCooldown() {
+  if (cooldownTimer) clearInterval(cooldownTimer)
+  cooldownSeconds.value = 60
+  cooldownTimer = setInterval(() => {
+    if (cooldownSeconds.value <= 1) {
+      cooldownSeconds.value = 0
+      if (cooldownTimer) {
+        clearInterval(cooldownTimer)
+        cooldownTimer = null
+      }
+      return
+    }
+    cooldownSeconds.value -= 1
+  }, 1000)
+}
+
+async function requestCode() {
+  if (sending.value || cooldownSeconds.value > 0) return
+  feedbackTitle.value = ''
+  feedbackMessage.value = ''
+  feedbackKind.value = ''
+
+  const normalized = email.value.trim().toLowerCase()
+  if (!EMAIL_PATTERN.test(normalized)) {
+    feedbackKind.value = 'error'
+    feedbackMessage.value = t('security.errInvalidEmail')
+    return
+  }
+
+  sending.value = true
+  try {
+    await api.requestPasswordRecoveryCode({ email: normalized })
+    email.value = normalized
+    feedbackKind.value = 'success'
+    feedbackMessage.value = t('recover.codeSent')
+    startCooldown()
+  } catch (error) {
+    const panel = toStatePanel(error)
+    feedbackTitle.value = panel.title
+    feedbackMessage.value = panel.message
+    feedbackKind.value =
+      error instanceof ApiError && error.code === 'EMAIL_UNAVAILABLE' ? 'warn' : 'error'
+  } finally {
+    sending.value = false
+  }
+}
+
+async function submitRecovery() {
+  if (submitting.value) return
+  feedbackTitle.value = ''
+  feedbackMessage.value = ''
+  feedbackKind.value = ''
+
+  const normalized = email.value.trim().toLowerCase()
+  const trimmedCode = code.value.trim()
+  if (!EMAIL_PATTERN.test(normalized)) {
+    feedbackKind.value = 'error'
+    feedbackMessage.value = t('security.errInvalidEmail')
+    return
+  }
+  if (!CODE_PATTERN.test(trimmedCode)) {
+    feedbackKind.value = 'error'
+    feedbackMessage.value = t('security.errInvalidCode')
+    return
+  }
+  if (newPassword.value.length < 10) {
+    feedbackKind.value = 'error'
+    feedbackMessage.value = t('security.errPasswordLength')
+    return
+  }
+  if (newPassword.value !== confirmPassword.value) {
+    feedbackKind.value = 'error'
+    feedbackMessage.value = t('security.errPasswordMismatch')
+    return
+  }
+
+  submitting.value = true
+  try {
+    await api.recoverPassword({
+      email: normalized,
+      code: trimmedCode,
+      newPassword: newPassword.value,
+    })
+    newPassword.value = ''
+    confirmPassword.value = ''
+    code.value = ''
+    completed.value = true
+  } catch (error) {
+    const panel = toStatePanel(error)
+    feedbackTitle.value = panel.title
+    feedbackMessage.value = panel.message
+    feedbackKind.value = 'error'
+  } finally {
+    submitting.value = false
+  }
+}
+
+function backToLogin() {
+  uni.reLaunch({ url: '/pages/auth/login' })
+}
+</script>
+
+<template>
+  <view class="page-shell">
+    <CsHeader back :eyebrow="t('recover.eyebrow')" :title="t('recover.title')" />
+    <view class="content">
+      <view class="intro">
+        <text class="intro__title">{{ t('recover.introTitle') }}</text>
+        <text class="intro__copy">{{ t('recover.introCopy') }}</text>
+      </view>
+
+      <view v-if="completed" class="feedback success">
+        <text class="feedback__title">{{ t('recover.successTitle') }}</text>
+        <text class="feedback__copy">{{ t('recover.successBody') }}</text>
+        <button class="primary" @click="backToLogin">{{ t('recover.backToSignIn') }}</button>
+      </view>
+
+      <template v-else>
+        <view class="notice">
+          <text class="notice__copy">{{ t('recover.emailOnlyNotice') }}</text>
+        </view>
+
+        <view class="form-card">
+          <text class="form-heading">{{ t('recover.stepOneHeading') }}</text>
+          <text class="label">{{ t('recover.emailLabel') }}</text>
+          <input v-model="email" class="input" maxlength="254" :placeholder="t('recover.emailPlaceholder')" />
+          <button class="secondary" :disabled="sending || cooldownSeconds > 0" @click="requestCode">
+            {{ sending ? t('recover.sending') : cooldownSeconds > 0 ? t('recover.resendIn', { seconds: cooldownSeconds }) : t('recover.sendCode') }}
+          </button>
+        </view>
+
+        <view class="form-card">
+          <text class="form-heading">{{ t('recover.stepTwoHeading') }}</text>
+          <text class="label">{{ t('recover.codeLabel') }}</text>
+          <input v-model="code" class="input" type="number" maxlength="6" :placeholder="t('recover.codePlaceholder')" />
+
+          <text class="label field">{{ t('recover.newPassword') }}</text>
+          <input v-model="newPassword" class="input" password maxlength="128" :placeholder="t('recover.newPasswordPlaceholder')" />
+
+          <text class="label field">{{ t('recover.confirmPassword') }}</text>
+          <input v-model="confirmPassword" class="input" password maxlength="128" :placeholder="t('recover.confirmPasswordPlaceholder')" />
+
+          <button class="primary" :disabled="submitting" @click="submitRecovery">
+            {{ submitting ? t('recover.submitting') : t('recover.submit') }}
+          </button>
+          <button class="link-btn" @click="backToLogin">{{ t('recover.backToSignIn') }}</button>
+        </view>
+
+        <view
+          v-if="feedbackMessage"
+          class="feedback"
+          :class="{
+            success: feedbackKind === 'success',
+            warn: feedbackKind === 'warn',
+          }"
+        >
+          <text v-if="feedbackTitle" class="feedback__title">{{ feedbackTitle }}</text>
+          <text class="feedback__copy">{{ feedbackMessage }}</text>
+        </view>
+      </template>
+    </view>
+  </view>
+</template>
+
+<style scoped>
+.content { max-width: 560px; margin: 0 auto; padding: 20px 16px 48px; }
+.intro__title,.intro__copy,.form-heading,.label,.notice__copy,.feedback__title,.feedback__copy { display: block; }
+.intro__title { color: #14213d; font-size: 26px; font-weight: 780; line-height: 1.2; }
+.intro__copy { margin-top: 6px; color: #667085; font-size: 15px; line-height: 1.5; }
+.notice { margin-top: 14px; padding: 13px 15px; color: #1e3a8a; background: #eef4ff; border: 1px solid #c7d7fe; border-radius: 14px; }
+.notice__copy { font-size: 13px; font-weight: 600; line-height: 1.5; }
+.form-card { margin-top: 14px; padding: 18px; background: #fff; border: 1px solid #dfe4ea; border-radius: 17px; }
+.form-heading { margin-bottom: 14px; color: #14213d; font-size: 18px; font-weight: 750; }
+.label { color: #475467; font-size: 14px; font-weight: 700; }
+.field { margin-top: 16px; }
+.input { width: 100%; min-height: 46px; margin-top: 7px; padding: 12px 13px; color: #14213d; background: #f7f9fb; border: 1px solid #dfe4ea; border-radius: 11px; font-size: 15px; box-sizing: border-box; }
+.primary { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin: 18px 0 0; color: #fff; background: #2563eb; border-radius: 12px; font-size: 15px; font-weight: 700; line-height: 1.2; }
+.primary[disabled], .secondary[disabled] { opacity: .55; }
+.secondary { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 46px; margin: 14px 0 0; color: #1e56b3; background: #eef4ff; border: 1px solid #bcd0f2; border-radius: 12px; font-size: 14px; font-weight: 700; line-height: 1.2; }
+.link-btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 10px 0 0; color: #475467; background: transparent; font-size: 14px; font-weight: 700; line-height: 1.2; }
+.link-btn::after { border: none; }
+.feedback { margin-top: 14px; padding: 15px; color: #8a3c34; background: #fff0ec; border: 1px solid #f1d1ca; border-radius: 14px; }
+.feedback.success { color: #075b49; background: #edf8f4; border-color: #cbe9df; }
+.feedback.warn { color: #6f4a00; background: #fff8e7; border-color: #f1dfae; }
+.feedback__title { font-size: 15px; font-weight: 750; margin-bottom: 4px; }
+.feedback__copy { font-size: 14px; line-height: 1.5; }
+@media(min-width:680px){.content{padding:28px 40px 56px;}}
+</style>
