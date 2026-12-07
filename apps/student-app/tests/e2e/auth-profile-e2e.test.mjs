@@ -287,3 +287,55 @@ test('signing out revokes the token', { skip }, async () => {
 
   assert.equal(await api.restoreSession(), null)
 })
+
+test('B2 account security: password change revokes sessions and SMTP unconfigured returns 503 EMAIL_UNAVAILABLE', { skip }, async () => {
+  const secUser = uniqueUsername()
+  const oldPass = uniquePassword()
+  const nextPass = uniquePassword()
+
+  const registered = await api.register({ username: secUser, password: oldPass })
+  const oldToken = registered.accessToken
+  assert.equal(registered.user.email, null)
+
+  // Email verification & recovery return explicit 503 EMAIL_UNAVAILABLE when SMTP is unset.
+  await assert.rejects(
+    () => api.requestEmailCode({ email: `${secUser}@campus.edu` }),
+    (error) => {
+      assert.equal(error.status, 503)
+      assert.equal(error.code, 'EMAIL_UNAVAILABLE')
+      return true
+    },
+  )
+  await assert.rejects(
+    () => api.requestPasswordRecoveryCode({ email: `${secUser}@campus.edu` }),
+    (error) => {
+      assert.equal(error.status, 503)
+      assert.equal(error.code, 'EMAIL_UNAVAILABLE')
+      return true
+    },
+  )
+
+  // Change password revokes active sessions and clears local token storage.
+  const changed = await api.changePassword({ currentPassword: oldPass, newPassword: nextPass })
+  assert.equal(typeof changed.message, 'string')
+  assert.equal(storage.get('codestrike:access-token'), undefined)
+
+  const staleTransport = new HttpTransport({
+    baseUrl,
+    adapter: fetchAdapter(),
+    getToken: () => oldToken,
+  })
+  await assert.rejects(
+    () => staleTransport.request({ path: '/auth/me' }),
+    (error) => error.status === 401 && error.code === 'UNAUTHENTICATED',
+  )
+
+  // Old password fails; new password signs in cleanly.
+  await assert.rejects(
+    () => api.login({ username: secUser, password: oldPass }),
+    (error) => error.status === 401 && error.code === 'INVALID_CREDENTIALS',
+  )
+  const relogin = await api.login({ username: secUser, password: nextPass })
+  assert.equal(relogin.user.username, secUser)
+  await api.logout()
+})
