@@ -107,8 +107,20 @@
       "style": { "navigationBarTitleText": "Create account", "navigationStyle": "custom" }
     },
     {
+      "path": "pages/auth/recover",
+      "style": { "navigationBarTitleText": "Forgot password", "navigationStyle": "custom" }
+    },
+    {
       "path": "pages/profile/index",
       "style": { "navigationBarTitleText": "My profile", "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/profile/security",
+      "style": { "navigationBarTitleText": "Account security", "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/profile/activity",
+      "style": { "navigationBarTitleText": "Favorites & posts", "navigationStyle": "custom" }
     },
     {
       "path": "pages/notifications/index",

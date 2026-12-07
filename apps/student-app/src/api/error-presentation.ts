@@ -12,6 +12,7 @@ const TITLE_KEYS: Record<number, MessageKey> = {
   404: 'error.404',
   409: 'error.409',
   422: 'error.422',
+  429: 'error.429',
   503: 'error.503',
 }
 
@@ -22,6 +23,12 @@ const TITLE_KEYS: Record<number, MessageKey> = {
  */
 export function toStatePanel(error: unknown): StatePanelPresentation {
   if (error instanceof ApiError) {
+    if (error.code === 'EMAIL_UNAVAILABLE') {
+      return {
+        title: t('error.emailUnavailable'),
+        message: t('error.emailUnavailableBody'),
+      }
+    }
     const message = translateApiErrorMessage(error)
     if (error.kind === 'timeout') {
       return { title: t('error.timeout'), message }

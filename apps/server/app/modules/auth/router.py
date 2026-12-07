@@ -29,30 +29,30 @@ def logout(token: str = Depends(bearer_token), session: Session = Depends(get_se
     return service.logout(session, token)
 
 
-@router.post('/password/change')
+@router.post('/password/change', response_model=schemas.MessageOut)
 def change_password(data: schemas.ChangePassword, token: str = Depends(bearer_token),
                     session: Session = Depends(get_session)):
     return service.change_password(session, token, data)
 
 
-@router.post('/email/code')
+@router.post('/email/code', response_model=schemas.MessageOut)
 def email_code(data: schemas.EmailRequest, token: str = Depends(bearer_token),
                session: Session = Depends(get_session), mailer=Depends(get_mailer)):
     return service.send_code(session, data, mailer, token)
 
 
-@router.post('/email/verify')
+@router.post('/email/verify', response_model=schemas.MessageOut)
 def verify_email(data: schemas.VerifyEmail, token: str = Depends(bearer_token),
                  session: Session = Depends(get_session)):
     return service.verify_code(session, data, token)
 
 
-@router.post('/password/recovery/code')
+@router.post('/password/recovery/code', response_model=schemas.MessageOut)
 def recovery_code(data: schemas.EmailRequest, session: Session = Depends(get_session),
                   mailer=Depends(get_mailer)):
     return service.send_code(session, data, mailer)
 
 
-@router.post('/password/recovery')
+@router.post('/password/recovery', response_model=schemas.MessageOut)
 def recover(data: schemas.RecoverPassword, session: Session = Depends(get_session)):
     return service.verify_code(session, data)

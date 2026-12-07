@@ -1,0 +1,5 @@
+date,stage,total_scope_issues,planned_completed,actual_completed,milestone
+2026-12-04,Init,7,0,0,Branch sprint/beta cut from 5515cd6; Issues #19 & #22-#27 created; Pre-sprint blogs published
+2026-12-05,Prep,7,0,0,Evidence scaffold & campus survey questionnaire finalized
+2026-12-06,Day 1,7,1,1,B1 (#19) 1-12 period defaults + UTC+8 teaching week + k/N recurrence badges verified
+2026-12-07,Day 2,7,2,2,B2 (#22) Student Account Security (password/email/recovery) + Personal Hub (Favorites/My Posts/Submissions) + SMTP compose wiring verified
