@@ -154,6 +154,18 @@ function openRegister() {
 function openNotifications() {
   uni.navigateTo({ url: '/pages/notifications/index' })
 }
+function openSecurity() {
+  uni.navigateTo({ url: '/pages/profile/security' })
+}
+function openFavorites() {
+  uni.navigateTo({ url: '/pages/profile/activity?tab=favorites' })
+}
+function openMyPosts() {
+  uni.navigateTo({ url: '/pages/profile/activity?tab=posts' })
+}
+function openSubmissions() {
+  uni.navigateTo({ url: '/pages/community/submissions' })
+}
 </script>
 
 <template>
@@ -192,6 +204,43 @@ function openNotifications() {
         <view v-else-if="profile" class="notice notice--ready">
           <text class="notice__title">{{ t('profile.completeTitle') }}</text>
           <text class="notice__copy">{{ t('profile.completeCopy') }}</text>
+        </view>
+
+        <view v-if="api.community" class="form-card hub-card">
+          <text class="form-heading">{{ t('profile.hubHeading') }}</text>
+          <text class="copy">{{ t('profile.hubCopy') }}</text>
+          <view class="hub-list">
+            <button class="hub-row" @click="openSecurity">
+              <view class="hub-row__body">
+                <text class="hub-row__title">{{ t('profile.hubSecurity') }}</text>
+                <text class="hub-row__copy">
+                  {{ sessionUser?.email ? t('profile.hubSecurityBound', { email: sessionUser.email }) : t('profile.hubSecurityUnbound') }}
+                </text>
+              </view>
+              <text class="hub-row__arrow">›</text>
+            </button>
+            <button class="hub-row" @click="openFavorites">
+              <view class="hub-row__body">
+                <text class="hub-row__title">{{ t('profile.hubFavorites') }}</text>
+                <text class="hub-row__copy">{{ t('profile.hubFavoritesCopy') }}</text>
+              </view>
+              <text class="hub-row__arrow">›</text>
+            </button>
+            <button class="hub-row" @click="openMyPosts">
+              <view class="hub-row__body">
+                <text class="hub-row__title">{{ t('profile.hubPosts') }}</text>
+                <text class="hub-row__copy">{{ t('profile.hubPostsCopy') }}</text>
+              </view>
+              <text class="hub-row__arrow">›</text>
+            </button>
+            <button class="hub-row" @click="openSubmissions">
+              <view class="hub-row__body">
+                <text class="hub-row__title">{{ t('profile.hubSubmissions') }}</text>
+                <text class="hub-row__copy">{{ t('profile.hubSubmissionsCopy') }}</text>
+              </view>
+              <text class="hub-row__arrow">›</text>
+            </button>
+          </view>
         </view>
 
         <view v-if="errorMessage" class="feedback">
@@ -282,5 +331,12 @@ function openNotifications() {
 .feedback { margin-top: 14px; padding: 15px; color: #8a3c34; background: #fff0ec; border: 1px solid #f1d1ca; border-radius: 14px; }
 .feedback.success { color: #126b57; background: #edf8f4; border-color: #cbe9df; }
 .feedback__title { font-size: 15px; font-weight: 750; }.feedback__copy { font-size: 14px; line-height: 1.5; }
+.hub-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.hub-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px; margin: 0; padding: 12px 14px; text-align: left; background: #f7f9fb; border: 1px solid #dfe4ea; border-radius: 12px; line-height: 1.35; }
+.hub-row::after { border: none; }
+.hub-row__body { flex: 1; min-width: 0; }
+.hub-row__title { display: block; color: #14213d; font-size: 15px; font-weight: 750; }
+.hub-row__copy { display: block; margin-top: 2px; color: #667085; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hub-row__arrow { flex: 0 0 auto; color: #667085; font-size: 20px; font-weight: 700; }
 @media(min-width:680px){.content{padding:28px 40px calc(138px + env(safe-area-inset-bottom));}}
 </style>

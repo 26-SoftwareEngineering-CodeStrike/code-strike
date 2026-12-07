@@ -46,6 +46,10 @@ function openRegister() {
   uni.navigateTo({ url: '/pages/auth/register' })
 }
 
+function openRecover() {
+  uni.navigateTo({ url: '/pages/auth/recover' })
+}
+
 function openProfile() {
   uni.reLaunch({ url: '/pages/profile/index' })
 }
@@ -73,6 +77,9 @@ function openProfile() {
         <text class="label field">{{ t('login.password') }}</text>
         <input v-model="password" class="input" password maxlength="128" :placeholder="t('login.passwordPlaceholder')" />
         <text class="hint">{{ t('login.hint') }}</text>
+        <view class="recover-row">
+          <button class="link" @click="openRecover">{{ t('login.forgotPassword') }}</button>
+        </view>
         <text v-if="fieldError" class="field-error">{{ fieldError }}</text>
         <button class="primary" :disabled="submitting" @click="signIn">{{ submitting ? t('login.signingIn') : t('common.signIn') }}</button>
         <view class="switch-row">
@@ -106,6 +113,7 @@ function openProfile() {
 .primary[disabled] { opacity: .55; }
 .secondary { min-height: 44px; margin: 12px 0 0; padding: 0 14px; color: #2563eb; background: #eaf1ff; border: 1px solid #bcd0f2; border-radius: 10px; font-size: 14px; font-weight: 700; }
 .switch-row { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 18px; }
+.recover-row { display: flex; justify-content: flex-end; margin-top: 6px; }
 .switch-row__copy { color: #667085; font-size: 13px; }
 .link { min-height: 44px; margin: 0; padding: 0 6px; color: #2563eb; background: transparent; font-size: 13px; font-weight: 700; }
 .feedback { margin-top: 14px; padding: 15px; color: #8a3c34; background: #fff0ec; border: 1px solid #f1d1ca; border-radius: 14px; }
