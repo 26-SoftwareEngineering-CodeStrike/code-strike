@@ -233,10 +233,17 @@ jobs:
           import xml.etree.ElementTree as ET
 
           root = ET.parse("pytest-report.xml").getroot()
-          tests = int(root.get("tests", 0))
-          skipped = int(root.get("skipped", 0))
-          failures = int(root.get("failures", 0))
-          errors = int(root.get("errors", 0))
+          # pytest writes <testsuites> as the document root and puts the counts on the
+          # child <testsuite> elements, so the root itself carries no test attributes.
+          suites = [root] if root.tag == "testsuite" else root.findall("testsuite")
+          if not suites:
+              print("FAIL: the JUnit report contains no testsuite element")
+              sys.exit(1)
+
+          tests = sum(int(suite.get("tests", 0)) for suite in suites)
+          skipped = sum(int(suite.get("skipped", 0)) for suite in suites)
+          failures = sum(int(suite.get("failures", 0)) for suite in suites)
+          errors = sum(int(suite.get("errors", 0)) for suite in suites)
           print(f"collected={tests} failures={failures} errors={errors} skipped={skipped}")
 
           problems = []
