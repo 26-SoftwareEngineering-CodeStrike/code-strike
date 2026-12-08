@@ -13,7 +13,9 @@ def get_engine() -> Engine:
     if not database_url:
         raise RuntimeError("DATABASE_URL is not configured; Phase 1 health checks do not require it.")
     options = {"isolation_level": "READ COMMITTED"} if database_url.startswith("mysql") else {}
-    return create_engine(database_url, pool_pre_ping=True, **options)
+    # pool_recycle retires connections before MySQL's default wait_timeout drops them server-side,
+    # so a long-lived worker does not hand out a connection the server already closed.
+    return create_engine(database_url, pool_pre_ping=True, pool_recycle=1800, **options)
 
 
 @lru_cache

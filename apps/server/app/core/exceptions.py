@@ -12,10 +12,18 @@ class DomainError(Exception):
         super().__init__(message)
 
 
+def _with_request_id(request: Request, body: dict) -> dict:
+    """Adds the correlation identifier the request-id middleware put on the scope."""
+    request_id = getattr(request.state, "request_id", None)
+    if request_id:
+        body["requestId"] = request_id
+    return body
+
+
 def install_handlers(app: FastAPI) -> None:
     @app.exception_handler(HTTPException)
     async def http_error(request: Request, exc: HTTPException):
-        return JSONResponse({"code": "HTTP_ERROR", "message": str(exc.detail)},
+        return JSONResponse(_with_request_id(request, {"code": "HTTP_ERROR", "message": str(exc.detail)}),
                             status_code=exc.status_code, headers=exc.headers)
 
     @app.exception_handler(DomainError)
@@ -23,18 +31,18 @@ def install_handlers(app: FastAPI) -> None:
         body = {"code": exc.code, "message": exc.message}
         if exc.details is not None:
             body["details"] = exc.details
-        return JSONResponse(body, status_code=exc.status)
+        return JSONResponse(_with_request_id(request, body), status_code=exc.status)
 
     @app.exception_handler(RequestValidationError)
     async def invalid_input(request: Request, exc: RequestValidationError):
-        return JSONResponse({"code": "VALIDATION_ERROR", "message": "Invalid request fields.",
-                             "details": {"fields": [".".join(map(str, e["loc"])) for e in exc.errors()]}},
+        return JSONResponse(_with_request_id(request, {"code": "VALIDATION_ERROR", "message": "Invalid request fields.",
+                             "details": {"fields": [".".join(map(str, e["loc"])) for e in exc.errors()]}}),
                             status_code=422)
 
     @app.exception_handler(IntegrityError)
     async def conflict(request: Request, exc: IntegrityError):
-        return JSONResponse({"code": "CONFLICT", "message": "A conflicting record already exists or a referenced record changed."}, status_code=409)
+        return JSONResponse(_with_request_id(request, {"code": "CONFLICT", "message": "A conflicting record already exists or a referenced record changed."}), status_code=409)
 
     @app.exception_handler(OperationalError)
     async def unavailable(request: Request, exc: OperationalError):
-        return JSONResponse({"code": "DATABASE_UNAVAILABLE", "message": "Database unavailable or transaction conflict; retry the operation."}, status_code=503)
+        return JSONResponse(_with_request_id(request, {"code": "DATABASE_UNAVAILABLE", "message": "Database unavailable or transaction conflict; retry the operation."}), status_code=503)

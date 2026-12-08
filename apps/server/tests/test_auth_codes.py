@@ -1,11 +1,13 @@
 from datetime import timedelta
-import pytest
 from sqlalchemy import select
 from app.core.config import get_settings
 from app.core.exceptions import DomainError
 from app.modules.auth.mailer import get_mailer
 from app.modules.auth.models import EmailCode, utcnow
 from test_auth_profiles import auth_api, signup
+
+# auth_api is re-exported so pytest can resolve it as a fixture parameter here.
+__all__ = ["auth_api"]
 
 
 class TestMailer:

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 from app.core.security import bearer_token
@@ -96,6 +96,18 @@ def favorites(offset: int = Query(0, ge=0), limit: int = Query(50, ge=1, le=100)
 
 
 @router.get('/images/{image_id}')
-def image(image_id: str, credentials: HTTPAuthorizationCredentials | None = Depends(optional_bearer), session: Session = Depends(get_session)):
-    data, media = service.image_data(session, image_id, credentials.credentials if credentials else None)
-    return Response(data, media_type=media, headers={'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff'})
+def image(image_id: str, request: Request,
+          credentials: HTTPAuthorizationCredentials | None = Depends(optional_bearer),
+          session: Session = Depends(get_session)):
+    data, media, etag = service.image_data(session, image_id,
+                                          credentials.credentials if credentials else None,
+                                          request.headers.get('if-none-match'))
+    if etag is None:
+        # Restricted content: nothing may be stored or revalidated by the client.
+        return Response(data, media_type=media,
+                        headers={'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff'})
+    headers = {'Cache-Control': 'private, no-cache', 'X-Content-Type-Options': 'nosniff',
+               'ETag': etag, 'Vary': 'Authorization'}
+    if data is None:
+        return Response(status_code=304, headers=headers)
+    return Response(data, media_type=media, headers=headers)

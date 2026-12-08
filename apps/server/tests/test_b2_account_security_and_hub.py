@@ -4,6 +4,9 @@ from app.modules.auth.mailer import get_mailer
 from test_auth_profiles import auth_api, signup
 from test_content_moderation import competition, complete_profile
 
+# auth_api is re-exported so pytest can resolve it as a fixture parameter here.
+__all__ = ["auth_api"]
+
 
 class RecordingMailer:
     def __init__(self):

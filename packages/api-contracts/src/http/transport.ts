@@ -1,4 +1,4 @@
-import type { ApiRequest, ApiTransport, HttpMethod } from '../transport'
+import type { ApiRequest, ApiTransport, HttpMethod, TransportResponse } from '../transport'
 import { ApiError } from './errors'
 import { buildRequestHeaders, buildRequestUrl } from './request'
 import { resolveStatusDefault } from './status'
@@ -50,8 +50,10 @@ export class HttpTransport implements ApiTransport {
     this.options = options
   }
 
-  async request<T>(request: ApiRequest): Promise<T> {
-    const token = this.options.getToken ? this.options.getToken() : null
+  private async send(
+    request: ApiRequest,
+  ): Promise<{ response: TransportAdapterResponse; token: string | null }> {
+    const token = this.options.getToken ? (this.options.getToken() ?? null) : null
     if (request.auth === 'required' && !token) {
       throw new ApiError('Sign in is required.', {
         kind: 'unauthorized',
@@ -69,28 +71,51 @@ export class HttpTransport implements ApiTransport {
       extra: { ...(this.options.headers ?? {}), ...(request.headers ?? {}) },
     })
 
-    let response: TransportAdapterResponse
     try {
-      response = await this.options.adapter({
+      const response = await this.options.adapter({
         url,
         method,
         header,
         data: hasBody ? request.body : undefined,
         timeout: request.timeout ?? this.options.timeout ?? DEFAULT_REQUEST_TIMEOUT_MS,
       })
+      return { response, token }
     } catch (reason) {
       throw toTransportError(reason)
     }
+  }
 
-    if (response.statusCode >= 200 && response.statusCode < 300) {
-      return response.data as T
-    }
-
+  private fail(
+    request: ApiRequest,
+    response: TransportAdapterResponse,
+    token: string | null,
+  ): ApiError {
     const error = toHttpError(response.statusCode, response.data, response.header)
     if (error.status === 401 && request.auth === 'required' && token && this.options.onUnauthorized) {
       this.options.onUnauthorized(error)
     }
-    throw error
+    return error
+  }
+
+  async request<T>(request: ApiRequest): Promise<T> {
+    const { response, token } = await this.send(request)
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return response.data as T
+    }
+    throw this.fail(request, response, token)
+  }
+
+  /** The same rules as `request`, plus the status and headers a conditional request needs. */
+  async requestWithResponse<T>(request: ApiRequest): Promise<TransportResponse<T>> {
+    const { response, token } = await this.send(request)
+    const succeeded =
+      (response.statusCode >= 200 && response.statusCode < 300) || response.statusCode === 304
+    if (!succeeded) throw this.fail(request, response, token)
+    return {
+      status: response.statusCode,
+      data: response.data as T,
+      headers: response.header ?? {},
+    }
   }
 }
 

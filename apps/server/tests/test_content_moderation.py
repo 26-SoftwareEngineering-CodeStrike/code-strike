@@ -1,6 +1,5 @@
 """Content/competition acceptance tests using the main application's shared fixtures."""
 from datetime import datetime, timedelta, timezone
-import base64
 import struct
 import zlib
 

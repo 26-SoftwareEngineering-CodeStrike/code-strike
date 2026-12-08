@@ -1,6 +1,8 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 
+from app.core.client_ip import client_identity
+from app.core.config import get_settings
 from app.core.security import bearer_token
 from app.db.session import get_session
 from app.modules.auth import schemas, service
@@ -10,8 +12,8 @@ router = APIRouter(prefix='/auth', tags=['auth'])
 
 
 @router.post('/register', status_code=201, response_model=schemas.TokenOut)
-def register(data: schemas.Register, session: Session = Depends(get_session)):
-    return service.register(session, data)
+def register(data: schemas.Register, request: Request, session: Session = Depends(get_session)):
+    return service.register(session, data, client_identity(request, get_settings().trusted_proxies))
 
 
 @router.post('/login', response_model=schemas.TokenOut)

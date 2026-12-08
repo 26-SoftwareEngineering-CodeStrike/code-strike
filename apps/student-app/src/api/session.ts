@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import type { TokenDto, UserDto } from '@codestrike/contracts'
 import { appTokenStore } from './token-store'
+import { imageCache } from './image-cache'
 
 export type SessionStatus = 'anonymous' | 'authenticated'
 
@@ -17,17 +18,21 @@ export function hasStoredToken(): boolean {
 }
 
 export function applySession(token: TokenDto): void {
+  // A new token may belong to a different account, so no image of the previous one survives.
+  imageCache.clear()
   appTokenStore.set(token.accessToken)
   sessionUser.value = token.user
   sessionStatus.value = 'authenticated'
 }
 
 export function applySessionUser(user: UserDto): void {
+  if (sessionUser.value?.id !== user.id) imageCache.clear()
   sessionUser.value = user
   sessionStatus.value = 'authenticated'
 }
 
 export function clearSession(): void {
+  imageCache.clear()
   appTokenStore.clear()
   sessionUser.value = null
   sessionStatus.value = 'anonymous'
