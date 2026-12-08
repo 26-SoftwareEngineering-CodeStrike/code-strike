@@ -15,11 +15,10 @@ const routes: Record<string, unknown> = {
 const SKILL_NAME_MAX_LENGTH = 100
 
 /**
- * The mock catalog stands in for the administrator-maintained table. Ids are
- * stable for the lifetime of the transport, so renaming a skill keeps every
- * reference that already points at it (AC-08).
+ * The seed the mock catalog starts from. It is never mutated: each transport
+ * copies it, so one client can never observe another client's writes.
  */
-const skills: SkillDto[] = [
+const SKILL_SEED: readonly SkillDto[] = Object.freeze([
   { id: 'mock-skill-cad', name: 'CAD' },
   { id: 'mock-skill-data-visualization', name: 'Data Visualization' },
   { id: 'mock-skill-java', name: 'Java' },
@@ -28,9 +27,7 @@ const skills: SkillDto[] = [
   { id: 'mock-skill-python', name: 'Python' },
   { id: 'mock-skill-research', name: 'Research' },
   { id: 'mock-skill-vue', name: 'Vue' },
-]
-
-let nextSkillId = 1
+])
 
 function invalidFields(): ApiError {
   return new ApiError('Invalid request fields.', {
@@ -48,19 +45,21 @@ function normalizeSkillName(value: unknown): string {
   return name
 }
 
-/** The backend compares names case-insensitively and lets a skill keep its own name. */
-function assertNameIsFree(name: string, selfId?: string): void {
-  const clash = skills.find(skill => skill.id !== selfId && skill.name.toLowerCase() === name.toLowerCase())
-  if (clash) {
-    throw new ApiError('Skill name already exists.', { kind: 'http', status: 409, code: 'SKILL_EXISTS' })
-  }
-}
-
 function bodyOf(request: ApiRequest): Record<string, unknown> {
   return request.body && typeof request.body === 'object' ? (request.body as Record<string, unknown>) : {}
 }
 
 export class MockTransport implements ApiTransport {
+  /**
+   * The mock catalog stands in for the administrator-maintained table. Ids are
+   * stable for the lifetime of the transport, so renaming a skill keeps every
+   * reference that already points at it (AC-08). The catalog belongs to the
+   * instance, so tests that each build their own client start from the seed and
+   * cannot depend on the order they run in.
+   */
+  private readonly skills: SkillDto[] = SKILL_SEED.map(skill => ({ ...skill }))
+  private nextSkillId = 1
+
   async request<T>(request: ApiRequest): Promise<T> {
     if (request.path === '/skills' || request.path.startsWith('/skills/')) {
       return JSON.parse(JSON.stringify(this.handleSkills(request))) as T
@@ -70,24 +69,34 @@ export class MockTransport implements ApiTransport {
     return JSON.parse(JSON.stringify(data)) as T
   }
 
+  /** The backend compares names case-insensitively and lets a skill keep its own name. */
+  private assertNameIsFree(name: string, selfId?: string): void {
+    const clash = this.skills.find(
+      skill => skill.id !== selfId && skill.name.toLowerCase() === name.toLowerCase(),
+    )
+    if (clash) {
+      throw new ApiError('Skill name already exists.', { kind: 'http', status: 409, code: 'SKILL_EXISTS' })
+    }
+  }
+
   private handleSkills(request: ApiRequest): SkillDto | SkillDto[] {
     const method = request.method ?? 'GET'
     if (request.path === '/skills') {
-      if (method === 'GET') return [...skills].sort((a, b) => a.name.localeCompare(b.name))
+      if (method === 'GET') return [...this.skills].sort((a, b) => a.name.localeCompare(b.name))
       if (method === 'POST') {
         const name = normalizeSkillName(bodyOf(request).name)
-        assertNameIsFree(name)
-        const created: SkillDto = { id: `mock-skill-new-${nextSkillId++}`, name }
-        skills.push(created)
+        this.assertNameIsFree(name)
+        const created: SkillDto = { id: `mock-skill-new-${this.nextSkillId++}`, name }
+        this.skills.push(created)
         return created
       }
     }
     if (method === 'PATCH') {
       const skillId = decodeURIComponent(request.path.slice('/skills/'.length))
-      const skill = skills.find(item => item.id === skillId)
+      const skill = this.skills.find(item => item.id === skillId)
       if (!skill) throw new ApiError('Skill not found.', { kind: 'http', status: 404, code: 'NOT_FOUND' })
       const name = normalizeSkillName(bodyOf(request).name)
-      assertNameIsFree(name, skillId)
+      this.assertNameIsFree(name, skillId)
       skill.name = name
       return skill
     }
