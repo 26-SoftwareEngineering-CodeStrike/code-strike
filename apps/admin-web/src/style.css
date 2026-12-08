@@ -62,6 +62,7 @@ code { padding: 2px 5px; color: #174f98; background: #e9f1fc; border-radius: 4px
 .revision-fields { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 8px 12px; margin: 0; font-size: 13px; }
 .revision-fields dt { color: #64728a; font-weight: 600; }
 .revision-fields dd { margin: 0; color: #172033; white-space: pre-wrap; overflow-wrap: anywhere; }
+.revision-fields dd.skill-chips { display: flex; flex-wrap: wrap; gap: 6px; white-space: normal; }
 .revision-images { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 .revision-thumb { display: block; max-width: 240px; max-height: 180px; border: 1px solid #d4deec; border-radius: 8px; background: #fff; object-fit: contain; }
 .revision-history ul { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 13px; color: #52627b; }

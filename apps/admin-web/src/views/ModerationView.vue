@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import {
@@ -15,12 +15,19 @@ import {
 import { api } from '../api/runtime'
 import { toElementFeedback } from '../api/error-feedback'
 import { formatLocaleDate, t, tAction, tKind, tStatus, type MessageKey } from '../i18n'
+import { buildSkillNameMap, resolveSkillChips, type SkillChip } from './skill-labels'
 import { usePage } from './use-page'
 
 interface ImageEntry {
   loading: boolean
   url?: string
   error?: string
+}
+
+interface DetailEntry {
+  label: string
+  value: string
+  chips?: SkillChip[]
 }
 
 const queues: { value: Queue; labelKey: MessageKey }[] = [
@@ -58,6 +65,22 @@ const reason = ref('')
 const decisionError = ref('')
 const submitting = ref(false)
 const images = ref<Record<string, ImageEntry>>({})
+
+const skillNames = shallowRef<Record<string, string>>({})
+const skillCatalogError = ref('')
+
+async function loadSkillCatalog() {
+  try {
+    skillNames.value = buildSkillNameMap(await api.listSkills())
+    skillCatalogError.value = ''
+  } catch {
+    // Names are a readability aid only, so a catalog failure must not block moderation.
+    skillNames.value = {}
+    skillCatalogError.value = t('moderation.skillCatalogUnavailable')
+  }
+}
+
+onMounted(loadSkillCatalog)
 
 let inspectGeneration = 0
 const objectUrls: string[] = []
@@ -131,18 +154,8 @@ function formatDate(value: unknown): string {
   return formatLocaleDate(value)
 }
 
-function formatSkills(payload: Payload): string {
-  if (Array.isArray(payload.skills)) {
-    return payload.skills
-      .map(item => (item && typeof item === 'object' && 'name' in item ? String(item.name) : String(item)))
-      .join(', ')
-  }
-  const ids = asStringList(payload.skillIds)
-  return ids.join(', ')
-}
-
-function entriesFor(kind: RevisionKind, payload: Payload): { label: string; value: string }[] {
-  const rows: { label: string; value: string }[] = []
+function entriesFor(kind: RevisionKind, payload: Payload): DetailEntry[] {
+  const rows: DetailEntry[] = []
   const push = (label: string, value: unknown) => {
     if (value === undefined || value === null || value === '') return
     rows.push({ label, value: String(value) })
@@ -174,7 +187,8 @@ function entriesFor(kind: RevisionKind, payload: Payload): { label: string; valu
     push(t('field.teamName'), payload.name)
     push(t('field.summary'), payload.summary)
     push(t('field.capacity'), payload.capacity)
-    push(t('field.skills'), formatSkills(payload))
+    const chips = resolveSkillChips(payload, skillNames.value)
+    if (chips.length) rows.push({ label: t('field.skills'), value: '', chips })
     push(t('field.publication'), payload.publication ? tStatus(payload.publication) : payload.publication)
     push(t('field.recruitmentSwitch'), payload.recruitmentSwitch ? tStatus(payload.recruitmentSwitch) : payload.recruitmentSwitch)
     push(t('field.lifecycle'), payload.lifecycle ? tStatus(payload.lifecycle) : payload.lifecycle)
@@ -382,13 +396,32 @@ async function applyDecision(action: Action) {
         :closable="false"
       />
 
+      <el-alert
+        v-if="skillCatalogError && detail.kind === 'Recruitment'"
+        :title="skillCatalogError"
+        type="warning"
+        :closable="false"
+      />
+
       <div class="revision-grid" :class="{ 'revision-grid--single': !detail.effective }">
         <section class="revision-panel revision-panel--proposed">
           <h3>{{ t('moderation.proposedHeading') }}</h3>
           <dl class="revision-fields">
             <template v-for="entry in entriesFor(detail.kind, detail.proposed)" :key="entry.label">
               <dt>{{ entry.label }}</dt>
-              <dd>{{ entry.value }}</dd>
+              <dd v-if="entry.chips" class="skill-chips">
+                <el-tag
+                  v-for="(chip, index) in entry.chips"
+                  :key="index"
+                  size="small"
+                  :type="chip.known ? 'primary' : 'info'"
+                  :effect="chip.known ? 'light' : 'plain'"
+                  :title="chip.fullId"
+                >
+                  {{ chip.label }}
+                </el-tag>
+              </dd>
+              <dd v-else>{{ entry.value }}</dd>
             </template>
           </dl>
           <div v-if="imageIdsOf(detail.proposed).length" class="revision-images">
@@ -410,7 +443,19 @@ async function applyDecision(action: Action) {
           <dl class="revision-fields">
             <template v-for="entry in entriesFor(detail.kind, detail.effective)" :key="entry.label">
               <dt>{{ entry.label }}</dt>
-              <dd>{{ entry.value }}</dd>
+              <dd v-if="entry.chips" class="skill-chips">
+                <el-tag
+                  v-for="(chip, index) in entry.chips"
+                  :key="index"
+                  size="small"
+                  :type="chip.known ? 'primary' : 'info'"
+                  :effect="chip.known ? 'light' : 'plain'"
+                  :title="chip.fullId"
+                >
+                  {{ chip.label }}
+                </el-tag>
+              </dd>
+              <dd v-else>{{ entry.value }}</dd>
             </template>
           </dl>
           <div v-if="imageIdsOf(detail.effective).length" class="revision-images">

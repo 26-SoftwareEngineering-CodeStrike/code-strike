@@ -4,15 +4,15 @@ import { api, live, sessionUser } from '../api/runtime'
 import { toElementFeedback } from '../api/error-feedback'
 import { ADMIN_TOKEN_KEY } from '../api/token-store'
 import { adminReturnPath } from './navigation'
-import DashboardView from '../views/DashboardView.vue'
 import PlaceholderView from '../views/PlaceholderView.vue'
 
 export const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/', component: DashboardView, meta: { title: 'Dashboard', titleKey: 'route.dashboard' } },
+    { path: '/', component: () => import('../views/DashboardView.vue'), meta: { title: 'Dashboard', titleKey: 'route.dashboard' } },
     { path: '/competitions', component: live ? () => import('../views/CompetitionsView.vue') : PlaceholderView, meta: { title: 'Competition management', titleKey: 'route.competitions' } },
     { path: '/moderation', component: live ? () => import('../views/ModerationView.vue') : PlaceholderView, meta: { title: 'Moderation queue', titleKey: 'route.moderation' } },
+    { path: '/skills', component: () => import('../views/SkillsView.vue'), meta: { title: 'Skill catalog', titleKey: 'route.skills' } },
     ...(live ? [{ path: '/login', component: () => import('../views/LoginView.vue'), meta: { title: 'Administrator sign in', titleKey: 'route.login' } }] : []),
   ],
 })
