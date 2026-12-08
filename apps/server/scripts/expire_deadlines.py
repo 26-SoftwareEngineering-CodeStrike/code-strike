@@ -71,6 +71,13 @@ def run_forever(stop, interval: float, *, once: bool = False, sweep=sweep_once,
                 logger.warning("Database unavailable (%s); retrying in %.1fs.",
                                type(error).__name__, backoff)
             else:
+                # The database answered, so the backoff is no longer buying anything:
+                # the sweep itself is broken. Carrying the outage backoff forward
+                # would leave the worker idling for up to a minute between attempts
+                # that no longer need to be spaced out.
+                if backoff:
+                    logger.info("Retry backoff reset after a non-transient failure.")
+                backoff = 0.0
                 logger.exception("Deadline sweep failed; admission checks still fail closed.")
         else:
             if backoff:
