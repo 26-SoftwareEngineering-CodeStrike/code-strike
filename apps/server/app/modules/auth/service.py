@@ -3,7 +3,7 @@ import secrets
 from datetime import timedelta
 
 from sqlalchemy import select, update
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -24,11 +24,14 @@ def _issue(session: Session, user: User) -> dict:
     return dict(accessToken=token, tokenType='bearer', expiresIn=ttl, user=user_payload(user))
 
 
-def _limit(session: Session, scope: str) -> DomainError | None:
+def _limit(session: Session, scope: str, *, max_attempts: int | None = None,
+           window_seconds: int | None = None) -> DomainError | None:
     """DB-backed per-identity fixed window; lock persists across worker processes.
 
     A savepoint handles concurrent first-use insertion without aborting the outer transaction.
     All attempts count, including successful ones; keys contain no raw email/username.
+    Callers that own their own window pass it explicitly; the defaults keep the login,
+    password and email-code limits exactly as they were.
     """
     key = token_digest(scope)
     row = session.scalar(select(AuthAttempt).where(AuthAttempt.key == key).with_for_update())
@@ -41,15 +44,50 @@ def _limit(session: Session, scope: str) -> DomainError | None:
             pass
         row = session.scalar(select(AuthAttempt).where(AuthAttempt.key == key).with_for_update())
     settings = get_settings()
-    if row.started_at + timedelta(seconds=settings.auth_window_seconds) <= utcnow():
+    window = settings.auth_window_seconds if window_seconds is None else window_seconds
+    limit = settings.auth_max_attempts if max_attempts is None else max_attempts
+    if row.started_at + timedelta(seconds=window) <= utcnow():
         row.started_at, row.count = utcnow(), 0
-    if row.count >= settings.auth_max_attempts:
+    if row.count >= limit:
         return DomainError('RATE_LIMITED', 'Too many attempts; retry after the current window.', 429)
     row.count += 1
     return None
 
 
-def register(session: Session, data) -> dict:
+def _is_deadlock(error: OperationalError) -> bool:
+    """MySQL error 1213 asks for the transaction to be restarted rather than abandoned."""
+    return getattr(error.orig, 'args', (None,))[0] == 1213
+
+
+def _reserve_registration(session: Session, client_key: str) -> DomainError | None:
+    """Runs the registration window reservation, restarting it if MySQL reports a deadlock.
+
+    Two callers that both find the window row missing race on the unique key, which
+    InnoDB can resolve as a deadlock; a bounded restart keeps the limit accurate
+    instead of turning the collision into a 503.
+    """
+    settings = get_settings()
+    for attempt in range(3):
+        try:
+            with session.begin():
+                return _limit(session, 'register:' + client_key,
+                              max_attempts=settings.register_max_attempts,
+                              window_seconds=settings.register_window_seconds)
+        except OperationalError as error:
+            if attempt == 2 or not _is_deadlock(error):
+                raise
+
+
+def register(session: Session, data, client_key: str) -> dict:
+    """Reserves the registration attempt in its own transaction, then creates the account.
+
+    The reservation commits before hash_password runs, so the AuthAttempt row lock is
+    released before the CPU-bound PBKDF2 work and a slow hash cannot block other
+    callers from the same client address.
+    """
+    error = _reserve_registration(session, client_key)
+    if error:
+        raise error
     with session.begin():
         if session.scalar(select(User.id).where(User.username == data.username)):
             raise DomainError('USERNAME_EXISTS', 'Username is already registered.')

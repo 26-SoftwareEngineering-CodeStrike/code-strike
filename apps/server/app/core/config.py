@@ -48,6 +48,14 @@ class Settings(BaseModel):
     email_code_cooldown_seconds: int = Field(default=60, ge=1)
     auth_max_attempts: int = Field(default=10, ge=1)
     auth_window_seconds: int = Field(default=900, ge=1)
+    # Registration is limited per client address, not per account. A campus NAT puts a whole
+    # classroom behind one address, so the cap is sized for a lab session rather than for one
+    # student, while still bounding automated account creation from a single source.
+    register_max_attempts: int = Field(default=50, ge=1)
+    register_window_seconds: int = Field(default=900, ge=1)
+    # X-Real-IP is honoured only when the socket peer is one of these addresses or networks.
+    # An empty list means no header is ever trusted, so a client cannot forge its identity.
+    trusted_proxies: list[str] = Field(default_factory=list)
     smtp_host: str | None = None
     smtp_port: int = 587
     smtp_username: str | None = None
@@ -73,6 +81,9 @@ class Settings(BaseModel):
             email_code_cooldown_seconds=int(os.getenv("EMAIL_CODE_COOLDOWN_SECONDS", "60")),
             auth_max_attempts=int(os.getenv("AUTH_MAX_ATTEMPTS", "10")),
             auth_window_seconds=int(os.getenv("AUTH_WINDOW_SECONDS", "900")),
+            register_max_attempts=int(os.getenv("REGISTER_MAX_ATTEMPTS", "50")),
+            register_window_seconds=int(os.getenv("REGISTER_WINDOW_SECONDS", "900")),
+            trusted_proxies=[x.strip() for x in os.getenv("TRUSTED_PROXIES", "").split(",") if x.strip()],
             smtp_host=os.getenv("SMTP_HOST") or None,
             smtp_port=int(os.getenv("SMTP_PORT", "587")),
             smtp_username=os.getenv("SMTP_USERNAME") or None,
