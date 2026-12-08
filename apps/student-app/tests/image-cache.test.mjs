@@ -160,14 +160,55 @@ test('a transport without response metadata cannot cache or revalidate', async (
 })
 
 test('a 304 without a cached entry falls back to a full read', async () => {
-  const { api, transport } = await freshApi((request) =>
-    request.headers['If-None-Match'] === '"img-1"'
-      ? { status: 304, data: new ArrayBuffer(0), headers: {} }
-      : { status: 200, data: png(), headers: { ETag: '"img-1"' } })
+  // The very first read has no cached entry and sends no validator, yet the server
+  // answers 304. The client must not return the empty body: it has to re-read.
+  let first = true
+  const { api, transport } = await freshApi(() => {
+    if (first) {
+      first = false
+      return { status: 304, data: new ArrayBuffer(0), headers: {} }
+    }
+    return { status: 200, data: png(), headers: { ETag: '"img-1"' } }
+  })
 
   const url = await api.image('1')
   assert.match(url, /^data:image\/png;base64,/)
-  assert.equal(transport.calls.length, 1)
+  assert.equal(transport.calls.length, 2, 'the 304 without a cached body forces a full read')
+  assert.equal(transport.calls[1].headers['If-None-Match'], undefined)
+})
+
+test('a 304 that resolves after a logout does not hand back the previous session image', async () => {
+  const { imageCache } = await import(cacheModule)
+  const { createCommunityApi } = await import(communityModule)
+  const { clearSession } = await import(sessionModule)
+  imageCache.clear()
+
+  let release
+  const gate = new Promise(resolve => { release = resolve })
+  let revalidating = false
+  const transport = imageTransport(async (request) => {
+    if (request.headers['If-None-Match'] === '"img-1"') {
+      revalidating = true
+      await gate
+      return { status: 304, data: new ArrayBuffer(0), headers: {} }
+    }
+    // The seeding read and the post-logout re-read return different bytes, so the two
+    // data URLs cannot be confused.
+    return { status: 200, data: png(revalidating ? 96 : 64), headers: { ETag: '"img-1"' } }
+  })
+  const api = createCommunityApi(transport)
+
+  const beforeLogout = await api.image('1')
+  assert.equal(imageCache.size, 1)
+
+  const pending = api.image('1')
+  clearSession()
+  release()
+  const afterLogout = await pending
+
+  assert.notEqual(afterLogout, beforeLogout, "the previous session's image must not survive a logout")
+  assert.equal(transport.calls.length, 3, 'the stale 304 must be replaced by a full read')
+  assert.equal(transport.calls[2].headers['If-None-Match'], undefined)
 })
 
 // ------------------------------------------------------------------ session isolation

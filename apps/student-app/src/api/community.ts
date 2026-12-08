@@ -110,8 +110,10 @@ export function createCommunityApi(transport: ApiTransport) {
           headers: conditional && cached?.etag ? { ...headers, 'If-None-Match': cached.etag } : headers,
         })
         if (response.status === 304) {
-          // The server re-authorised the image and its bytes are unchanged.
-          if (cached) return cached.url
+          // The server re-authorised the image and its bytes are unchanged. The entry is
+          // only reusable while it still belongs to the session that started the read:
+          // a logout during the await must not hand back the previous session's bytes.
+          if (cached && imageCache.generation === generation) return cached.url
           return read(false)
         }
         const url = imageDataUrl(response.data)
