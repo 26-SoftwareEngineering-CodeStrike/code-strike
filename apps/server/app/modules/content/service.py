@@ -1,6 +1,6 @@
 import base64
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, defer
 from app.core.exceptions import DomainError
 from app.core.security import require_actor
 from app.modules.auth.models import User
@@ -181,9 +181,33 @@ def my_posts(session, token, offset, limit, favorites=False):
         return [post_view(session, p, None if favorites else session.get(PostRevision, p.latest_revision_id)) for p in session.scalars(query)]
 
 
-def image_data(session, image_id, token=None):
+def image_etag(image_id: str) -> str:
+    """Strong validator for an immutable image row; the bytes of an id never change."""
+    return f'"img-{image_id}"'
+
+
+def _if_none_match_matches(header: str | None, etag: str) -> bool:
+    """If-None-Match uses weak comparison, so a W/ prefix still matches."""
+    if not header:
+        return False
+    candidates = [value.strip() for value in header.split(",") if value.strip()]
+    if "*" in candidates:
+        return True
+    def weak(value: str) -> str:
+        return value[2:] if value.startswith("W/") else value
+    return any(weak(candidate) == weak(etag) for candidate in candidates)
+
+
+def image_data(session, image_id, token=None, if_none_match=None):
+    """Returns ``(payload, media_type, etag)``; payload is None when a 304 applies.
+
+    The MEDIUMBLOB stays deferred until the authorization and moderation checks have
+    passed and the conditional request has been resolved, so a revalidating client
+    never makes the server read the image bytes.
+    """
     with session.begin():
-        image = session.get(ContentImage, image_id)
+        image = session.scalar(select(ContentImage).where(ContentImage.id == image_id)
+                               .options(defer(ContentImage.data)))
         if not image:
             raise DomainError('NOT_FOUND', 'Image not found.', 404)
         r = session.get(PostRevision, image.revision_id)
@@ -192,6 +216,13 @@ def image_data(session, image_id, token=None):
         public = p.public_revision_id == r.id and not p.deleted and not p.removed
         if not public and (not actor or actor.id != image.owner_id and actor.role != 'Admin'):
             raise DomainError('NOT_FOUND', 'Image not found.', 404)
-        if public:
-            get_competition(session, p.competition_id)
-        return image.data, image.media_type
+        if not public:
+            # A restricted image keeps the original rules and never gets a validator,
+            # so a conditional request cannot become a way around the check above.
+            return image.data, image.media_type, None
+        # Publication state of the competition is part of current public visibility.
+        get_competition(session, p.competition_id)
+        etag = image_etag(image.id)
+        if _if_none_match_matches(if_none_match, etag):
+            return None, image.media_type, etag
+        return image.data, image.media_type, etag

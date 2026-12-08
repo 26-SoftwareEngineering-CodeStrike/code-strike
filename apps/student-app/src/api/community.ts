@@ -3,6 +3,15 @@ import type {
   CompetitionSubmissionDto, CompetitionSubmissionInput, PostInteractionKind, PostInteractionsDto, UserDto,
 } from '@codestrike/contracts'
 import { imageDataUrl } from './community-images'
+import { imageCache } from './image-cache'
+
+/** Response headers arrive with the platform's own casing, so they are matched case-insensitively. */
+function readHeader(headers: Record<string, string>, name: string): string | null {
+  for (const key of Object.keys(headers)) {
+    if (key.toLowerCase() === name) return headers[key]
+  }
+  return null
+}
 
 export function ownsContent(user: UserDto | null, row: {username: string}): boolean {
   return user?.role === 'Student' && user.username === row.username
@@ -84,10 +93,45 @@ export function createCommunityApi(transport: ApiTransport) {
         path: `/posts/${id(postId)}/interactions/${kind}`, method: enabled ? 'PUT' : 'DELETE', ...required,
       }),
     async image(imageId: string) {
-      const bytes = await transport.request<ArrayBuffer>({
-        path: `/images/${id(imageId)}`, headers: { Accept: 'image/png, image/jpeg' },
-      })
-      return imageDataUrl(bytes)
+      const key = id(imageId)
+      const path = `/images/${key}`
+      const headers = { Accept: 'image/png, image/jpeg' }
+      if (typeof transport.requestWithResponse !== 'function') {
+        // Without the status and headers of the answer the client cannot revalidate, so
+        // nothing is stored and nothing is reused: every read reaches the server.
+        return imageDataUrl(await transport.request<ArrayBuffer>({ path, headers }))
+      }
+
+      const read = async (conditional: boolean): Promise<string> => {
+        const cached = imageCache.get(key)
+        const generation = imageCache.generation
+        const response = await transport.requestWithResponse!<ArrayBuffer>({
+          path,
+          headers: conditional && cached?.etag ? { ...headers, 'If-None-Match': cached.etag } : headers,
+        })
+        if (response.status === 304) {
+          // The server re-authorised the image and its bytes are unchanged. The entry is
+          // only reusable while it still belongs to the session that started the read:
+          // a logout during the await must not hand back the previous session's bytes.
+          if (cached && imageCache.generation === generation) return cached.url
+          return read(false)
+        }
+        const url = imageDataUrl(response.data)
+        const cacheControl = readHeader(response.headers, 'cache-control')
+        const storable = !/no-store/i.test(cacheControl ?? '')
+        if (storable && imageCache.generation === generation) {
+          imageCache.set(key, { url, etag: readHeader(response.headers, 'etag'), bytes: url.length })
+        }
+        return url
+      }
+
+      try {
+        return await read(true)
+      } catch (error) {
+        // A denial or a failure must not leave a stale copy behind.
+        imageCache.delete(key)
+        throw error
+      }
     },
     submissions: () => list<CompetitionSubmissionDto>('/competition-submissions/me', true),
     saveSubmission: (body: CompetitionSubmissionInput, submissionId?: string) =>

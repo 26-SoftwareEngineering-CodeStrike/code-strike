@@ -7,9 +7,12 @@ import pytest
 from app.core.exceptions import DomainError
 from app.modules.profiles.models import ProfileSkill
 from app.modules.teams import service
-from app.modules.teams.models import Application, Membership, Team, now
+from app.modules.teams.models import Application, Membership, now
 from app.modules.teams.schemas import TeamCreate
 from test_teams import competition, team_factory, apply
+
+# Both are re-exported so pytest can resolve them as fixture parameters here.
+__all__ = ["competition", "team_factory"]
 
 
 @pytest.fixture(autouse=True)
@@ -41,7 +44,7 @@ def test_generated_nullable_unique_guards(db_session_factory, team_factory, make
     team, captain_id, captain, _ = team_factory()
     other_team, _, _, _ = team_factory()
     uid, student = make_user(complete=True)
-    application = apply(client, team, student)
+    apply(client, team, student)
     with db_session_factory() as s:
         with pytest.raises(IntegrityError), s.begin():
             s.add(Application(applicant_id=uid, team_id=team['id'], competition_id=competition))

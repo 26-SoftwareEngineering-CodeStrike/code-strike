@@ -1,10 +1,6 @@
 """Auth/profile acceptance and security regressions (SQLite functional coverage)."""
 import pytest
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, select
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
+from sqlalchemy import select
 
 
 @pytest.fixture
