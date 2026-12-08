@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createAdminApiClient } from '../../src/api/client.ts'
 import { createAdminHttpTransport } from '../../src/api/http-transport.ts'
+import { findRevision } from '../revision-lookup.mjs'
 
 /**
  * T6 live end-to-end tests. Drives the real admin-web API client against the
@@ -219,8 +220,7 @@ test('admin moderation API reviews Content, Competition submission and Recruitme
   })
 
   // 1. Content queue: load detail, fetch protected binary PNG via getPostImage, approve, then remove.
-  const contentQueue = await api.listRevisions('Content', 'Pending', 0, 50)
-  const postItem = contentQueue.items.find((item) => item.revisionId === post.revisionId)
+  const postItem = await findRevision(api, 'Content', 'Pending', post.revisionId)
   assert.ok(postItem)
   const postDetail = await api.getRevision(postItem)
   assert.equal(postDetail.proposed.imageIds.length, 1)
@@ -229,27 +229,124 @@ test('admin moderation API reviews Content, Competition submission and Recruitme
   assert.ok(blob.size > 0)
 
   await api.decide(postItem, 'Approve', '')
-  const approvedQueue = await api.listRevisions('Content', 'Approved', 0, 50)
-  const approvedPost = approvedQueue.items.find((item) => item.revisionId === post.revisionId)
+  const approvedPost = await findRevision(api, 'Content', 'Approved', post.revisionId)
   assert.ok(approvedPost)
   await api.decide(approvedPost, 'Remove', 'Cleanup after E2E verification')
 
   // 2. Competition submission queue: reject with reason.
-  const subQueue = await api.listRevisions('Competition', 'Pending', 0, 50)
-  const subItem = subQueue.items.find((item) => item.revisionId === submission.revisionId)
+  const subItem = await findRevision(api, 'Competition', 'Pending', submission.revisionId)
   assert.ok(subItem)
   await api.decide(subItem, 'Reject', 'Duplicate test submission')
 
   // 3. Recruitment queue: approve then delist (Remove).
-  const recQueue = await api.listRevisions('Recruitment', 'Pending', 0, 50)
-  const recItem = recQueue.items.find((item) => item.revisionId === team.revision.id)
+  const recItem = await findRevision(api, 'Recruitment', 'Pending', team.revision.id)
   assert.ok(recItem)
   await api.decide(recItem, 'Approve', '')
-  const recApproved = (await api.listRevisions('Recruitment', 'Approved', 0, 50)).items.find(
-    (item) => item.revisionId === team.revision.id,
-  )
+  const recApproved = await findRevision(api, 'Recruitment', 'Approved', team.revision.id)
   assert.ok(recApproved)
   await api.decide(recApproved, 'Remove', '')
+
+  await api.signOut()
+})
+
+test('admin skill catalog creates and renames skills without breaking existing references', { skip }, async () => {
+  const { api } = makeAdminClient()
+  await api.signIn({ username: adminUsername, password: adminPassword })
+
+  const stamp = Date.now().toString(36)
+  const originalName = `B3 Skill ${stamp}`
+  const renamedName = `B3 Renamed ${stamp}`
+
+  // 1. Listing returns the catalog shape the admin client depends on.
+  const catalog = await api.listSkills()
+  assert.ok(Array.isArray(catalog))
+  assert.ok(catalog.length > 0)
+  assert.ok(catalog.every((skill) => typeof skill.id === 'string' && typeof skill.name === 'string'))
+
+  // 2. Creation returns the new skill, and duplicates are refused case-insensitively.
+  const created = await api.createSkill({ name: originalName })
+  assert.equal(created.name, originalName)
+  assert.ok(created.id)
+  assert.ok((await api.listSkills()).some((skill) => skill.id === created.id))
+
+  await assert.rejects(
+    api.createSkill({ name: originalName.toUpperCase() }),
+    (error) => error.status === 409 && error.code === 'SKILL_EXISTS',
+  )
+  await assert.rejects(
+    api.createSkill({ name: '   ' }),
+    (error) => error.status === 422,
+  )
+
+  // 3. A student profile and a team recruitment both reference the new skill.
+  const competition = await api.createCompetition({
+    title: `B3 Catalog Cup ${stamp}`,
+    category: 'Systems',
+    description: 'Competition hosting B3 skill catalog reference checks.',
+    registrationDeadline: '2029-08-01T12:00:00Z',
+    eligibilityRules: 'Enrolled students',
+    maxTeamSize: 4,
+    officialSourceUrl: 'https://example.org/b3-catalog',
+    coverImage: null,
+    published: true,
+  })
+
+  const student = await rawJson('/auth/register', {
+    method: 'POST',
+    body: { username: `b3_stu_${stamp}`, password: `B3-Stu-${stamp}!` },
+  })
+  const studentToken = student.accessToken
+  await rawJson('/profiles/me', {
+    method: 'PATCH',
+    token: studentToken,
+    body: {
+      name: 'Catalog Student',
+      college: 'Computer Science',
+      major: 'Software Engineering',
+      academicYear: '2026',
+      sex: 'Unspecified',
+      briefCv: 'Referencing a skill that will be renamed.',
+      wechatId: `b3_wx_${stamp}`,
+      skillIds: [created.id],
+    },
+  })
+  const team = await rawJson('/teams', {
+    method: 'POST',
+    token: studentToken,
+    body: {
+      competitionId: competition.id,
+      name: `B3 Squad ${stamp}`,
+      summary: 'Recruitment referencing a skill that will be renamed.',
+      capacity: 3,
+      skillIds: [created.id],
+      submitRecruitment: true,
+    },
+  })
+
+  const profileBefore = await rawJson('/profiles/me', { token: studentToken })
+  assert.deepEqual(profileBefore.skills, [{ id: created.id, name: originalName }])
+  const teamBefore = await rawJson(`/teams/${team.id}`, { token: studentToken })
+  assert.deepEqual(teamBefore.skills, [{ id: created.id, name: originalName }])
+
+  // 4. Renaming keeps the id, so every existing reference stays valid (AC-08).
+  const renamed = await api.updateSkill(created.id, { name: renamedName })
+  assert.equal(renamed.id, created.id)
+  assert.equal(renamed.name, renamedName)
+
+  const profileAfter = await rawJson('/profiles/me', { token: studentToken })
+  assert.deepEqual(profileAfter.skills, [{ id: created.id, name: renamedName }])
+  const teamAfter = await rawJson(`/teams/${team.id}`, { token: studentToken })
+  assert.deepEqual(teamAfter.skills, [{ id: created.id, name: renamedName }])
+
+  // 5. The catalog serves the new name, and the pending revision still references the
+  // same id. The moderation payload carries skill ids only, so the readable label is
+  // asserted through the catalog; the admin console resolves it for display.
+  const catalogAfter = await api.listSkills()
+  assert.equal(catalogAfter.find((skill) => skill.id === created.id)?.name, renamedName)
+
+  const recruitmentRevision = await findRevision(api, 'Recruitment', 'Pending', team.revision.id)
+  assert.ok(recruitmentRevision)
+  assert.deepEqual(recruitmentRevision.proposed.skillIds, [created.id])
 
   await api.signOut()
 })

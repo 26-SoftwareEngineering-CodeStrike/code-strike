@@ -49,6 +49,7 @@ async function logout() {
           <el-menu-item index="/"><span class="menu-index">01</span><span>{{ t('nav.dashboard') }}</span></el-menu-item>
           <el-menu-item index="/competitions"><span class="menu-index">02</span><span>{{ t('nav.competitions') }}</span></el-menu-item>
           <el-menu-item index="/moderation"><span class="menu-index">03</span><span>{{ t('nav.moderation') }}</span></el-menu-item>
+          <el-menu-item index="/skills"><span class="menu-index">04</span><span>{{ t('nav.skills') }}</span></el-menu-item>
         </el-menu>
         <div v-if="!live" class="prototype-label">{{ t('shell.prototypeLabel') }}</div>
       </el-aside>

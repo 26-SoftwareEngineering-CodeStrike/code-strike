@@ -6,6 +6,9 @@ import type {
   DashboardData,
   DashboardDto,
   LoginRequest,
+  SkillCreateRequest,
+  SkillDto,
+  SkillUpdateRequest,
   TokenDto,
   TokenStore,
   TransportConfig,
@@ -124,6 +127,12 @@ export function createAdminApiClient(options: AdminApiClientOptions = {}) {
       required<CompetitionDetailDto>({ path: '/competitions/' + encodeURIComponent(id), method: 'PATCH', body }),
     deleteCompetition: (id: string) =>
       required<void>({ path: '/competitions/' + encodeURIComponent(id), method: 'DELETE' }),
+    // GET /skills is public, so the catalog needs no authenticated request.
+    listSkills: () => transport.request<SkillDto[]>({ path: '/skills' }),
+    createSkill: (body: SkillCreateRequest) =>
+      required<SkillDto>({ path: '/skills', method: 'POST', body }),
+    updateSkill: (skillId: string, body: SkillUpdateRequest) =>
+      required<SkillDto>({ path: '/skills/' + encodeURIComponent(skillId), method: 'PATCH', body }),
     ...createModerationApi(required),
   }
 }
