@@ -75,3 +75,16 @@ export interface AdminRecruitmentDecisionRequest {
   decision: 'Approved' | 'Rejected'
   reason?: string
 }
+
+/**
+ * POST /skills. The backend accepts the shared `SkillWrite` body and answers with `SkillOut`.
+ * Names are trimmed server-side and compared case-insensitively for conflicts.
+ */
+export interface SkillCreateRequest {
+  name: string
+}
+
+/** PATCH /skills/{skillId}. Renaming keeps the skill id, so existing references stay valid (AC-08). */
+export interface SkillUpdateRequest {
+  name: string
+}

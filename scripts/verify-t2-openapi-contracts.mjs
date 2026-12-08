@@ -10,6 +10,7 @@ const dtoSourcePaths = [
   new URL('packages/api-contracts/src/api/dto.ts', repoRoot),
   new URL('packages/api-contracts/src/api/community.ts', repoRoot),
   new URL('packages/api-contracts/src/api/notifications.ts', repoRoot),
+  new URL('packages/api-contracts/src/api/admin.ts', repoRoot),
   new URL('packages/api-contracts/src/types.ts', repoRoot),
 ]
 
@@ -19,6 +20,8 @@ const MAPPING = {
   CompetitionDetailDto: 'CompetitionDetail',
   TeamDto: 'TeamOut',
   SkillDto: 'SkillOut',
+  SkillCreateRequest: 'SkillWrite',
+  SkillUpdateRequest: 'SkillWrite',
   ApplicationDto: 'ApplicationOut',
   ApplicantPreviewDto: 'ApplicantPreview',
   ReviewDto: 'ReviewOut',
@@ -111,6 +114,42 @@ for (const [dtoName, schemaName] of Object.entries(MAPPING)) {
   for (const problem of problems) {
     lines.push(`      ${problem}`)
     failures.push(`${dtoName} <-> ${schemaName}: ${problem}`)
+  }
+}
+
+lines.push('--- skill catalog endpoint contracts ---')
+
+/** Each skills operation must advertise the schema the admin client actually consumes. */
+const skillEndpoints = [
+  { path: '/api/v1/skills', method: 'get', status: '200', expect: { items: '#/components/schemas/SkillOut' } },
+  { path: '/api/v1/skills', method: 'post', status: '201', expect: { ref: '#/components/schemas/SkillOut' }, body: '#/components/schemas/SkillWrite' },
+  { path: '/api/v1/skills/{skill_id}', method: 'patch', status: '200', expect: { ref: '#/components/schemas/SkillOut' }, body: '#/components/schemas/SkillWrite' },
+]
+for (const endpoint of skillEndpoints) {
+  const operation = served.paths[endpoint.path]?.[endpoint.method]
+  if (!operation) {
+    failures.push(`missing ${endpoint.method.toUpperCase()} ${endpoint.path}`)
+    continue
+  }
+  const responseSchema = operation.responses?.[endpoint.status]?.content?.['application/json']?.schema
+  const problems = []
+  if (endpoint.expect.ref && responseSchema?.$ref !== endpoint.expect.ref) {
+    problems.push(`response ${endpoint.status} should reference ${endpoint.expect.ref}`)
+  }
+  if (endpoint.expect.items && responseSchema?.items?.$ref !== endpoint.expect.items) {
+    problems.push(`response ${endpoint.status} should be an array of ${endpoint.expect.items}`)
+  }
+  if (endpoint.body) {
+    const requestSchema = operation.requestBody?.content?.['application/json']?.schema
+    if (requestSchema?.$ref !== endpoint.body) {
+      problems.push(`request body should reference ${endpoint.body}`)
+    }
+  }
+  const label = `${endpoint.method.toUpperCase()} ${endpoint.path}`
+  lines.push(`${problems.length === 0 ? 'PASS' : 'FAIL'}: ${label}`)
+  for (const problem of problems) {
+    lines.push(`      ${problem}`)
+    failures.push(`${label}: ${problem}`)
   }
 }
 
