@@ -31,6 +31,20 @@ def resolve_request_id(raw: bytes | None) -> str:
     return str(uuid.uuid4())
 
 
+def log_safe(value: str) -> str:
+    """Escape control characters so a request path cannot forge a second log line.
+
+    ASGI servers percent-decode ``scope["path"]`` before the application sees it, so
+    a request for ``/a%0A...`` arrives carrying a real newline. Left alone it turns
+    one record into two lines, and the second one is attacker-chosen text.
+    """
+    return "".join(
+        character if character.isprintable()
+        else character.encode("unicode_escape").decode("ascii")
+        for character in value
+    )
+
+
 def _incoming_request_id(scope: Scope) -> bytes | None:
     for name, value in scope.get("headers", []):
         if name == b"x-request-id":
@@ -62,7 +76,8 @@ class RequestIdMiddleware:
             await self.app(scope, receive, send_with_id)
         except Exception:
             logger.exception("Unhandled error [request_id=%s] %s %s",
-                             request_id, scope.get("method", ""), scope.get("path", ""))
+                             request_id, scope.get("method", ""),
+                             log_safe(scope.get("path", "")))
             if response_started:
                 # The status line is already on the wire; a second response would corrupt it.
                 raise
