@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElDatePicker, ElInputNumber, ElMessage, ElSwitch } from 'element-plus'
 import type { CompetitionDetailDto } from '@codestrike/contracts'
 import type { CompetitionFields } from '../api/client'
 import { api } from '../api/runtime'
