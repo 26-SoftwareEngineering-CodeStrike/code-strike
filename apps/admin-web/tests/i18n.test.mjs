@@ -53,3 +53,72 @@ test('admin i18n defaults to English and translates UI, enums and errors in zh-C
     setLocale('en')
   }
 })
+
+test('every skill catalog label exists in both locales', () => {
+  const keys = [
+    'nav.skills',
+    'route.skills',
+    'skills.heading',
+    'skills.refresh',
+    'skills.add',
+    'skills.empty',
+    'skills.colName',
+    'skills.colId',
+    'skills.colActions',
+    'skills.rename',
+    'skills.addTitle',
+    'skills.renameTitle',
+    'skills.nameLabel',
+    'skills.namePlaceholder',
+    'skills.nameRequired',
+    'skills.nameTooLong',
+    'skills.cancel',
+    'skills.createSubmit',
+    'skills.renameSubmit',
+    'skills.created',
+    'skills.renamed',
+    'skills.duplicateName',
+    'moderation.skillCatalogUnavailable',
+    'moderation.unknownSkill',
+  ]
+  try {
+    for (const localeName of ['en', 'zh-CN']) {
+      setLocale(localeName)
+      for (const key of keys) {
+        const value = t(key)
+        assert.ok(value, `${key} is empty in ${localeName}`)
+        assert.notEqual(value, key, `${key} is untranslated in ${localeName}`)
+      }
+    }
+    setLocale('zh-CN')
+    assert.equal(t('nav.skills'), '技能标签')
+    assert.equal(t('skills.duplicateName'), '该技能名称已存在。')
+    setLocale('en')
+    assert.equal(t('nav.skills'), 'Skills')
+    assert.equal(t('skills.duplicateName'), 'That skill name already exists.')
+  } finally {
+    setLocale('en')
+  }
+})
+
+test('a duplicate skill name is reported in the active locale', () => {
+  const conflict = new ApiError('Skill name already exists.', {
+    kind: 'http',
+    status: 409,
+    code: 'SKILL_EXISTS',
+  })
+  try {
+    setLocale('zh-CN')
+    assert.deepEqual(toElementFeedback(conflict), {
+      type: 'error',
+      message: '状态冲突：该技能名称已存在。',
+    })
+    setLocale('en')
+    assert.deepEqual(toElementFeedback(conflict), {
+      type: 'error',
+      message: 'Conflict. Skill name already exists.',
+    })
+  } finally {
+    setLocale('en')
+  }
+})
