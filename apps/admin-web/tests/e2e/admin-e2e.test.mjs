@@ -338,7 +338,9 @@ test('admin skill catalog creates and renames skills without breaking existing r
   const teamAfter = await rawJson(`/teams/${team.id}`, { token: studentToken })
   assert.deepEqual(teamAfter.skills, [{ id: created.id, name: renamedName }])
 
-  // 5. The catalog and the moderation payload agree on the readable label.
+  // 5. The catalog serves the new name, and the pending revision still references the
+  // same id. The moderation payload carries skill ids only, so the readable label is
+  // asserted through the catalog; the admin console resolves it for display.
   const catalogAfter = await api.listSkills()
   assert.equal(catalogAfter.find((skill) => skill.id === created.id)?.name, renamedName)
 
