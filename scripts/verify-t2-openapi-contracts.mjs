@@ -131,6 +131,8 @@ const expectedPaths = {
   '/api/v1/comments/{comment_id}/update': { post: {} },
   '/api/v1/notifications/{notification_id}/update': { post: {} },
   '/api/v1/planner/items/{item_id}/update': { post: {} },
+  // B5a: readiness sits next to the database-free liveness probe.
+  '/api/v1/ready': { get: {} },
 }
 for (const [path, operations] of Object.entries(expectedPaths)) {
   for (const method of Object.keys(operations)) {
@@ -143,9 +145,38 @@ const expectedSchemas = [
   'InteractionState',
   'TimetableOut',
   'PeriodOut',
+  'ReadinessResponse',
+  'ReadinessUnavailable',
 ]
 for (const name of expectedSchemas) if (!schemas[name]) failures.push(`missing schema ${name}`)
 if (expectedSchemas.length !== servedSchemas) failures.push('unexpected schema count')
+
+lines.push('--- readiness contract ---')
+/** /ready must advertise both answers, and the 503 body must stay the documented envelope. */
+const readyOperation = served.paths['/api/v1/ready']?.get
+const readyProblems = []
+if (readyOperation) {
+  const okSchema = readyOperation.responses?.['200']?.content?.['application/json']?.schema
+  const unavailableSchema = readyOperation.responses?.['503']?.content?.['application/json']?.schema
+  if (okSchema?.$ref !== '#/components/schemas/ReadinessResponse') {
+    readyProblems.push('response 200 should reference ReadinessResponse')
+  }
+  if (unavailableSchema?.$ref !== '#/components/schemas/ReadinessUnavailable') {
+    readyProblems.push('response 503 should reference ReadinessUnavailable')
+  }
+  const unavailable = schemas.ReadinessUnavailable?.properties ?? {}
+  if (unavailable.code?.const !== 'DATABASE_UNAVAILABLE') {
+    readyProblems.push('the 503 code must stay DATABASE_UNAVAILABLE')
+  }
+  for (const property of ['code', 'message']) {
+    if (!unavailable[property]) readyProblems.push(`the 503 body must document ${property}`)
+  }
+}
+lines.push(`${readyProblems.length === 0 ? 'PASS' : 'FAIL'}: GET /api/v1/ready`)
+for (const problem of readyProblems) {
+  lines.push(`      ${problem}`)
+  failures.push(`GET /api/v1/ready: ${problem}`)
+}
 lines.push(`captured paths/schemas : ${capturedPaths}/${capturedSchemas}`)
 lines.push(`served   paths/schemas : ${servedPaths}/${servedSchemas}`)
 
