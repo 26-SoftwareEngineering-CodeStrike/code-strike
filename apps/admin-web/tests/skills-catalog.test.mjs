@@ -127,6 +127,25 @@ test('the live catalog name wins over an embedded payload name after a rename', 
   assert.deepEqual(bare, [{ label: 'abcdef12…', known: false, fullId: 'abcdef123456' }])
 })
 
+test('two mock clients keep independent catalogs, so test order cannot matter', async () => {
+  const first = createAdminApiClient({ mode: 'mock' })
+  const second = createAdminApiClient({ mode: 'mock' })
+
+  const seed = await second.listSkills()
+  const created = await first.createSkill({ name: 'Isolated' })
+  assert.deepEqual(
+    await second.listSkills(),
+    seed,
+    'a write through one client must not be visible through another',
+  )
+
+  // Both catalogs number their own creations from the same starting point, so a
+  // suite that runs these in any order still sees the same ids.
+  const mirrored = await second.createSkill({ name: 'Isolated' })
+  assert.equal(mirrored.id, created.id)
+  assert.equal(created.id, 'mock-skill-new-1')
+})
+
 test('an empty catalog still renders every id as an identifiable fallback', () => {
   const chips = resolveSkillChips({ skillIds: ['aaaaaaaa1111', 'bbbbbbbb2222'] }, {})
   assert.deepEqual(chips.map(c => c.known), [false, false])
