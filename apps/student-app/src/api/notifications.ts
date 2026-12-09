@@ -3,6 +3,7 @@ import type {
   NotificationDto,
   NotificationInboxDto,
   NotificationReadRequest,
+  NotificationsReadAllDto,
 } from '@codestrike/contracts'
 
 export type NotificationCategory = 'Admission' | 'Team' | 'Moderation' | 'General'
@@ -85,6 +86,17 @@ export function createNotificationsApi(transport: ApiTransport) {
         ...required,
       })
     },
+    /**
+     * Marks every unread notification of the caller as read. `updatedCount`
+     * counts the rows actually changed, so repeating the call is harmless, and
+     * `unreadCount` may be non-zero when a notification arrived concurrently.
+     */
+    readAll: () =>
+      transport.request<NotificationsReadAllDto>({
+        path: '/notifications/read-all',
+        method: 'POST',
+        ...required,
+      }),
   }
 }
 

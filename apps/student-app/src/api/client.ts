@@ -58,6 +58,7 @@ import type {
   ApplicationDto,
   CompetitionDetailDto,
   MemberDto,
+  NotificationsReadAllDto,
   RecruitmentRevisionRowDto,
   ReviewDto,
   TeamCreatedDto,
@@ -80,16 +81,28 @@ import {
   sessionUser,
 } from './session'
 import { appTokenStore } from './token-store'
+import { clearUnreadCount, markAllReadLocally, setUnreadCount } from './unread-state'
 
 export interface StudentApiClient {
   readonly community: CommunityApi | null
   readonly notifications: NotificationsApi | null
   /**
+   * Marks every unread notification of the signed-in student as read. Mock mode
+   * has no notification backend, so it reports a locally cleared badge instead
+   * of issuing a request.
+   */
+  markAllNotificationsRead(): Promise<NotificationsReadAllDto>
+  /**
    * False in API mode. The Prototype Lab switches local Mock personas only and
    * must never be presented as a way of obtaining a server-side identity.
    */
   readonly personaSwitchingAvailable: boolean
-  listCompetitions(options?: { simulateFailure?: boolean; query?: string }): Promise<CompetitionSummary[]>
+  listCompetitions(options?: {
+    simulateFailure?: boolean
+    query?: string
+    offset?: number
+    limit?: number
+  }): Promise<CompetitionSummary[]>
   getCompetition(id: string): Promise<CompetitionDetail>
   listRecruitments(competitionId: string): Promise<RecruitmentSummary[]>
   getRecruitment(id: string): Promise<RecruitmentDetail>
@@ -103,7 +116,7 @@ export interface StudentApiClient {
   reapply(id: string): Promise<MockCommandResult<ApplicationHistoryItem>>
   listCaptainApplications(teamId?: string): Promise<MockCommandResult<CaptainPendingApplication[]>>
   approveApplication(id: string): Promise<MockCommandResult>
-  rejectApplication(id: string): Promise<MockCommandResult>
+  rejectApplication(id: string, reason?: string): Promise<MockCommandResult>
   createTeam(input: CreateTeamInput): Promise<MockCommandResult<MyTeamItem>>
   listMyTeams(): Promise<MockCommandResult<MyTeamsView>>
   getRecruitmentManagement(teamId: string): Promise<MockCommandResult<RecruitmentManagementView>>
@@ -155,6 +168,12 @@ export function createStudentApiClient(options: StudentApiClientOptions = {}): S
           baseUrl: config.baseUrl,
           timeout: config.timeout,
           tokenStore: appTokenStore,
+          // A 401 ends the session, so the unread count of that session goes with
+          // it and no refresh issued for it may still write a value back.
+          onUnauthorized: () => {
+            appTokenStore.clear()
+            clearUnreadCount()
+          },
         })
       : new MockTransport())
   return buildStudentApiClient(transport, mode)
@@ -305,20 +324,49 @@ function buildStudentApiClient(transport: ApiTransport, mode: TransportMode): St
 
   const planner = api ? createPlannerApi(transport) : null
 
+  /**
+   * `GET /competitions` answers a bare array with no total, so a caller that
+   * needs the whole catalog pages until it receives a short page. `offset` and
+   * `limit` are only sent when the caller asked for them, which leaves the
+   * existing single-request behaviour untouched.
+   */
+  const competitionQuery = (options?: {
+    query?: string
+    offset?: number
+    limit?: number
+  }): Record<string, string | number> => {
+    const params: Record<string, string | number> = { limit: options?.limit ?? 100 }
+    if (options?.offset !== undefined) params.offset = options.offset
+    const query = options?.query?.trim()
+    if (query) params.q = query
+    return params
+  }
+
   return {
     personaSwitchingAvailable: !api,
     community: api ? createCommunityApi(transport) : null,
     notifications: api ? createNotificationsApi(transport) : null,
+    markAllNotificationsRead: async () => {
+      const notifications = api ? createNotificationsApi(transport) : null
+      if (!notifications) {
+        // Mock mode serves no notifications; the badge is cleared locally.
+        markAllReadLocally()
+        return { updatedCount: 0, unreadCount: 0 }
+      }
+      const result = await notifications.readAll()
+      // The mutation answered with the authoritative post-update count.
+      setUnreadCount(result.unreadCount)
+      return result
+    },
     listCompetitions: async (options) => {
       if (!api) {
         return transport.request<CompetitionSummary[]>({
           path: options?.simulateFailure ? '/competitions?scenario=error' : '/competitions',
         })
       }
-      const query = options?.query?.trim()
       const response = await transport.request<CompetitionDetailDto[]>({
         path: '/competitions',
-        query: query ? { q: query, limit: 100 } : { limit: 100 },
+        query: competitionQuery(options),
       })
       return response.map((competition) => toCompetitionSummary(competition))
     },
@@ -549,20 +597,25 @@ function buildStudentApiClient(transport: ApiTransport, mode: TransportMode): St
         'Application approved; the applicant became an active member.',
       )
     },
-    rejectApplication: async (id) => {
+    rejectApplication: async (id, reason) => {
       if (!api) {
         return transport.request<MockCommandResult>({
           path: `/captain/applications/${id}/reject`,
           method: 'POST',
         })
       }
+      // `DecisionInput.reason` defaults to "" and the backend stores `reason or None`,
+      // so an absent or blank reason must leave the body exactly as it was.
+      const suppliedReason = typeof reason === 'string' ? reason.trim() : ''
       return apiCommandWithoutData(
         async () => {
           await transport.request<ApplicationDto>({
             path: `/applications/${id}/decision`,
             method: 'POST',
             auth: 'required',
-            body: { decision: 'Rejected' },
+            body: suppliedReason
+              ? { decision: 'Rejected', reason: suppliedReason }
+              : { decision: 'Rejected' },
           })
         },
         'APPLICATION_REJECTED',
