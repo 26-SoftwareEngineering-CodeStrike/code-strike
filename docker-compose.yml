@@ -1,3 +1,14 @@
+# Trusted-proxy boundary
+# ----------------------
+# `web` (Nginx) is the only service published to the host. `api` is reachable
+# from `web` on `edge`; `db` is on `data` only. `web` is pinned to 172.30.10.10,
+# so the API sees exactly one
+# possible proxy peer address and TRUSTED_PROXIES can name that single host
+# (/32) instead of a broad private range.
+#
+# The pinned address must stay in sync with the TRUSTED_PROXIES default below and
+# with deploy/env.example. apps/server/tests/test_trusted_proxy_deployment.py
+# asserts that the three agree.
 services:
   db:
     image: mysql:8.4
@@ -14,6 +25,8 @@ services:
       - --max-connections=100
     volumes:
       - mysql_data:/var/lib/mysql
+    networks:
+      - data
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
       interval: 5s
@@ -45,6 +58,26 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-}
       SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+      # Registration window, per client address as resolved by app/core/client_ip.py.
+      REGISTER_MAX_ATTEMPTS: ${REGISTER_MAX_ATTEMPTS:-50}
+      REGISTER_WINDOW_SECONDS: ${REGISTER_WINDOW_SECONDS:-900}
+      # The single Nginx peer allowed to set X-Real-IP. Empty means "trust nobody".
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES-172.30.10.10/32}
+    networks:
+      - edge
+      - data
+    # Liveness only: /api/v1/health never touches the database, so a database
+    # outage cannot mark the container unhealthy and cascade into a restart.
+    # The database probe stays at /api/v1/ready for humans and CI.
+    healthcheck:
+      # ProxyHandler({}) so an inherited http_proxy cannot redirect the probe.
+      test: ["CMD", "python", "-c", "import sys, urllib.request as u; opener = u.build_opener(u.ProxyHandler({})); response = opener.open('http://127.0.0.1:8000/api/v1/health', timeout=3); sys.exit(0 if response.status == 200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    # Alembic migrations plus in-flight requests need more than Docker's 10 s.
+    stop_grace_period: 30s
 
   worker:
     build:
@@ -55,11 +88,20 @@ services:
       db:
         condition: service_healthy
       api:
-        condition: service_started
+        # The worker reads rows the API's Alembic run creates, so it must not
+        # start until the API container has finished migrating and is serving.
+        condition: service_healthy
     environment:
       DATABASE_URL: mysql+pymysql://${MYSQL_USER:-codestrike}:${MYSQL_PASSWORD}@db:3306/${MYSQL_DATABASE:-codestrike}?charset=utf8mb4
       RUN_MIGRATIONS: "false"
+      APP_ENV: ${APP_ENV:-production}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
     command: ["python", "scripts/expire_deadlines.py", "--interval", "15"]
+    networks:
+      - data
+    # expire_deadlines.py wakes on SIGTERM and drains; 15 s is comfortably above
+    # the 10 s Docker default and well inside the shutdown budget.
+    stop_grace_period: 15s
 
   web:
     build:
@@ -73,6 +115,21 @@ services:
     ports:
       - "80:80"
       - "8080:8080"
+    networks:
+      edge:
+        # Fixed so TRUSTED_PROXIES can name exactly this host.
+        ipv4_address: 172.30.10.10
+
+networks:
+  # web <-> api only. Explicit subnet because `web` carries a fixed address.
+  edge:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.10.0/24
+  # api <-> db <-> worker. Never attached to `web`.
+  data:
+    driver: bridge
 
 volumes:
   mysql_data:
