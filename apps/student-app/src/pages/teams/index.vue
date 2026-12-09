@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { onShow } from '@dcloudio/uni-app'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import type { MyTeamItem, PrototypeActor } from '@codestrike/contracts'
+import { currentTransportConfig } from '@codestrike/contracts'
 import { createStudentApiClient } from '../../api/client'
+import { isAuthenticated } from '../../api/session'
+import { buildSignInUrl } from '../auth/login.vue'
 import { locale, t, tFeedback, tRole, tStatus } from '../../i18n/index'
 import CsBottomNav from '../../components/CsBottomNav.vue'
 import CsHeader from '../../components/CsHeader.vue'
@@ -19,6 +22,14 @@ const historyTeams = ref<MyTeamItem[]>([])
 const loading = ref(true)
 const errorMessage = ref('')
 const labOpen = ref(false)
+
+/**
+ * The sign-in call to action belongs to the API build only. Mock mode keeps its
+ * deterministic "Student access required" panel.
+ */
+const apiMode = currentTransportConfig().mode === 'api'
+const needsSignIn = computed(() => apiMode && !isAuthenticated())
+function signIn() { uni.navigateTo({ url: buildSignInUrl('/pages/teams/index') }) }
 
 onShow(initialize)
 async function initialize() { if (personaAvailable) { const [available, current] = await Promise.all([api.listPrototypeActors(), api.getPrototypeActor()]); actors.value = available.filter((actor) => ['visitor', 'student-alex', 'student-incomplete', 'captain-alpha', 'alpha-successor', 'captain-delta', 'former-captain-alpha'].includes(actor.id)); actorId.value = current.id } await loadTeams() }
@@ -38,6 +49,7 @@ function publicationTone(status: string): 'positive' | 'warning' | 'danger' | 'n
     <view class="content">
       <view class="intro"><text class="intro__title">{{ t('teams.introTitle') }}</text><text class="intro__copy">{{ t('teams.introCopy') }}</text></view>
       <StatePanel v-if="loading" :title="t('teams.loadingTitle')" :message="t('teams.loadingMsg')" />
+      <StatePanel v-else-if="needsSignIn" :title="t('teams.signInTitle')" :message="t('teams.signInMsg')" :action-label="t('common.signIn')" @action="signIn" />
       <StatePanel v-else-if="errorMessage" :title="t('teams.accessRequired')" :message="errorMessage" />
       <template v-else>
         <view class="section-head"><text class="section-head__title">{{ t('teams.currentHeading') }}</text><text class="section-head__count">{{ currentTeams.length }}</text></view>
