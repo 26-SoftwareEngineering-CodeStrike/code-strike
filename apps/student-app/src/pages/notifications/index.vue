@@ -9,6 +9,7 @@ import {
   notificationLabel,
   notificationTargetUrl,
 } from '../../api/notifications'
+import { setUnreadCount } from '../../api/unread-state'
 import { t, tNotificationCategory, tNotificationEvent, tNotificationMessage } from '../../i18n/index'
 import CsBottomNav from '../../components/CsBottomNav.vue'
 import CsHeader from '../../components/CsHeader.vue'
@@ -24,6 +25,7 @@ const filter = ref<'All' | 'Unread'>('All')
 const signedIn = ref(false)
 const loading = ref(true)
 const loadingMore = ref(false)
+const markingAll = ref(false)
 const hasMore = ref(false)
 const busyId = ref('')
 const errorTitle = ref('')
@@ -35,6 +37,16 @@ let generation = 0
 const visibleItems = computed(() =>
   filter.value === 'Unread' ? items.value.filter((item) => !item.isRead) : items.value,
 )
+
+/**
+ * The header badge reads the shared count, so every change this page makes to
+ * its own count is published. Mock mode has no notifications backend and keeps
+ * the shared store untouched.
+ */
+function publishUnreadCount(next: number) {
+  unreadCount.value = next
+  if (api.notifications) setUnreadCount(next)
+}
 
 onShow(() => {
   void load()
@@ -62,14 +74,14 @@ async function load() {
     signedIn.value = user !== null
     if (!user) {
       items.value = []
-      unreadCount.value = 0
+      publishUnreadCount(0)
       hasMore.value = false
       return
     }
     const inbox = await api.notifications.inbox(0, pageSize)
     if (request !== generation) return
     items.value = inbox.items
-    unreadCount.value = inbox.unreadCount
+    publishUnreadCount(inbox.unreadCount)
     hasMore.value = inbox.items.length === pageSize
   } catch (error) {
     if (request !== generation) return
@@ -89,7 +101,7 @@ async function loadMore() {
     const inbox = await api.notifications.inbox(items.value.length, pageSize)
     const seen = new Set(items.value.map((item) => item.id))
     items.value = [...items.value, ...inbox.items.filter((item) => !seen.has(item.id))]
-    unreadCount.value = inbox.unreadCount
+    publishUnreadCount(inbox.unreadCount)
     hasMore.value = inbox.items.length === pageSize
   } catch (error) {
     const panel = toStatePanel(error)
@@ -100,6 +112,31 @@ async function loadMore() {
   }
 }
 
+/**
+ * Marks every unread notification as read. The button is disabled while a
+ * request is in flight and the guard refuses a second call, so repeated taps
+ * cannot queue duplicate requests. A failure leaves the list and the badge
+ * exactly as they were.
+ */
+async function markAllRead() {
+  if (!api.notifications || markingAll.value || unreadCount.value <= 0) return
+  markingAll.value = true
+  notice.value = ''
+  errorMessage.value = ''
+  try {
+    const result = await api.markAllNotificationsRead()
+    items.value = items.value.map((row) => (row.isRead ? row : { ...row, isRead: true }))
+    publishUnreadCount(result.unreadCount)
+    notice.value = t('notif.markedAllRead', { count: result.updatedCount })
+  } catch (error) {
+    const panel = toStatePanel(error)
+    errorTitle.value = panel.title || t('notif.markAllFailed')
+    errorMessage.value = panel.message || t('notif.markAllFailed')
+  } finally {
+    markingAll.value = false
+  }
+}
+
 async function toggleRead(item: NotificationDto) {
   if (!api.notifications || busyId.value) return
   busyId.value = item.id
@@ -107,7 +144,7 @@ async function toggleRead(item: NotificationDto) {
   try {
     const updated = await api.notifications.setRead(item.id, !item.isRead)
     items.value = items.value.map((row) => (row.id === updated.id ? updated : row))
-    unreadCount.value = Math.max(0, unreadCount.value + (updated.isRead ? -1 : 1))
+    publishUnreadCount(Math.max(0, unreadCount.value + (updated.isRead ? -1 : 1)))
     notice.value = updated.isRead ? t('notif.markedRead') : t('notif.markedUnread')
   } catch (error) {
     notice.value = toStatePanel(error).message
@@ -124,7 +161,7 @@ async function openTarget(item: NotificationDto) {
     try {
       const updated = await api.notifications.setRead(item.id, true)
       items.value = items.value.map((row) => (row.id === updated.id ? updated : row))
-      unreadCount.value = Math.max(0, unreadCount.value - 1)
+      publishUnreadCount(Math.max(0, unreadCount.value - 1))
     } catch {
       // Destination navigation still proceeds; server reauthorizes target access.
     } finally {
@@ -190,7 +227,16 @@ function categoryTone(event: string): 'positive' | 'warning' | 'danger' | 'info'
               {{ t('notif.tabUnread', { count: unreadCount }) }}
             </button>
           </view>
-          <button class="refresh" :disabled="loading" @click="load">{{ t('common.refresh') }}</button>
+          <view class="toolbar__actions">
+            <button
+              class="refresh"
+              :disabled="loading || markingAll || unreadCount <= 0"
+              @click="markAllRead"
+            >
+              {{ markingAll ? t('notif.markingAllRead') : t('notif.markAllRead') }}
+            </button>
+            <button class="refresh" :disabled="loading || markingAll" @click="load">{{ t('common.refresh') }}</button>
+          </view>
         </view>
 
         <text v-if="notice" class="notice" role="status">{{ notice }}</text>
@@ -273,6 +319,8 @@ function categoryTone(event: string): 'positive' | 'warning' | 'danger' | 'info'
 .tabs button { display: flex; align-items: center; justify-content: center; min-height: 44px; margin: 0; padding: 0 10px; color: #667085; background: transparent; border-radius: 9px; font-size: 14px; font-weight: 700; line-height: 1.2; }
 .tabs button.active { color: #14213d; background: #eaf1ff; box-shadow: inset 0 -2px #2563eb; }
 .refresh { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; margin: 0; padding: 0 14px; color: #344054; background: #fff; border: 1px solid #dfe4ea; border-radius: 12px; font-size: 14px; font-weight: 700; line-height: 1.2; }
+.refresh[disabled] { opacity: .55; }
+.toolbar__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .notice { margin-top: 12px; padding: 10px 12px; color: #126b57; background: #edf8f4; border: 1px solid #cbe9df; border-radius: 10px; font-size: 14px; }
 .error-banner { margin-top: 12px; padding: 10px 12px; color: #8a302b; background: #fff0ee; border: 1px solid #f4cbc6; border-radius: 10px; font-size: 14px; }
 .list { display: grid; gap: 12px; margin-top: 14px; }

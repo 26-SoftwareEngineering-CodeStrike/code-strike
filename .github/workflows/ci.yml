@@ -249,12 +249,12 @@ jobs:
           errors = sum(int(suite.get("errors", 0)) for suite in suites)
           print(f"collected={tests} failures={failures} errors={errors} skipped={skipped}")
 
-          # The verified B5a suite collects 123 backend tests against MySQL 8.4. This
+          # The verified Day 3 suite collects 167 backend tests against MySQL 8.4. This
           # floor catches a suite that silently shrinks -- a deleted test file, or a
           # collection error that drops a module -- which the zero-failure checks below
           # cannot see, because a test that never ran is not a failure. Raise it
           # deliberately when the suite grows so the floor keeps tracking reality.
-          MINIMUM_TESTS = 123
+          MINIMUM_TESTS = 167
 
           problems = []
           if tests < MINIMUM_TESTS:

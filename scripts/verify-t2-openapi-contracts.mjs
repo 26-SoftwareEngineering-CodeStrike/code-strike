@@ -36,6 +36,7 @@ const MAPPING = {
   PlannerTimetable: 'TimetableOut',
   SchoolPeriod: 'PeriodOut',
   NotificationReadRequest: 'ReadState',
+  NotificationsReadAllDto: 'NotificationsReadAllOut',
   CommunityPostDto: 'PostOut',
   CommunityCommentDto: 'CommentOut',
   PostInteractionsDto: 'InteractionState',
@@ -82,6 +83,7 @@ const lines = []
 lines.push(`openapi version : ${served.openapi}`)
 lines.push(`paths / ops     : ${Object.keys(served.paths).length} / ${countOperations(served.paths)}`)
 lines.push(`schemas         : ${Object.keys(schemas).length}`)
+lines.push(`dto mappings    : ${Object.keys(MAPPING).length}`)
 lines.push('--- shared DTO against the served schema ---')
 
 for (const [dtoName, schemaName] of Object.entries(MAPPING)) {
@@ -153,6 +155,41 @@ for (const endpoint of skillEndpoints) {
   }
 }
 
+lines.push('--- bulk mark-as-read endpoint contract ---')
+
+/** The literal `read-all` route must win over `/{notification_id}` and advertise its own schema. */
+const readAllOperation = served.paths['/api/v1/notifications/read-all']?.post
+const readAllProblems = []
+if (!readAllOperation) {
+  readAllProblems.push('missing POST /api/v1/notifications/read-all')
+} else {
+  const responseSchema = readAllOperation.responses?.['200']?.content?.['application/json']?.schema
+  if (responseSchema?.$ref !== '#/components/schemas/NotificationsReadAllOut') {
+    readAllProblems.push('response 200 should reference NotificationsReadAllOut')
+  }
+  if (readAllOperation.requestBody) {
+    readAllProblems.push('the bulk route takes no request body')
+  }
+  const readAllSchema = schemas.NotificationsReadAllOut
+  if (!readAllSchema) {
+    readAllProblems.push('served schema NotificationsReadAllOut is missing')
+  } else {
+    for (const property of ['updatedCount', 'unreadCount']) {
+      if (!readAllSchema.properties?.[property]) {
+        readAllProblems.push(`the response must document ${property}`)
+      }
+      if (!readAllSchema.required?.includes(property)) {
+        readAllProblems.push(`${property} must stay required`)
+      }
+    }
+  }
+}
+lines.push(`${readAllProblems.length === 0 ? 'PASS' : 'FAIL'}: POST /api/v1/notifications/read-all`)
+for (const problem of readAllProblems) {
+  lines.push(`      ${problem}`)
+  failures.push(`POST /api/v1/notifications/read-all: ${problem}`)
+}
+
 lines.push('--- captured document against the served document ---')
 const capturedPaths = Object.keys(captured.paths).length
 const capturedSchemas = Object.keys(captured.components.schemas).length
@@ -169,6 +206,7 @@ const expectedPaths = {
   '/api/v1/posts/{post_id}/update': { post: {} },
   '/api/v1/comments/{comment_id}/update': { post: {} },
   '/api/v1/notifications/{notification_id}/update': { post: {} },
+  '/api/v1/notifications/read-all': { post: {} },
   '/api/v1/planner/items/{item_id}/update': { post: {} },
   // B5a: readiness sits next to the database-free liveness probe.
   '/api/v1/ready': { get: {} },
@@ -186,6 +224,7 @@ const expectedSchemas = [
   'PeriodOut',
   'ReadinessResponse',
   'ReadinessUnavailable',
+  'NotificationsReadAllOut',
 ]
 for (const name of expectedSchemas) if (!schemas[name]) failures.push(`missing schema ${name}`)
 if (expectedSchemas.length !== servedSchemas) failures.push('unexpected schema count')
