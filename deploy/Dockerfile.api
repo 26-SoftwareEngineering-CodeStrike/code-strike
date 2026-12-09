@@ -8,14 +8,28 @@ WORKDIR /app
 COPY apps/server/requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 
+# Runtime account. UID/GID 1001 stays clear of the base image's system accounts
+# and of the UID 1000 that a host bind mount would typically use.
+RUN groupadd --system --gid 1001 appuser \
+ && useradd --system --uid 1001 --gid appuser --home-dir /app --shell /usr/sbin/nologin appuser
+
 COPY apps/server/alembic.ini ./alembic.ini
 COPY apps/server/alembic ./alembic
 COPY apps/server/app ./app
 COPY apps/server/scripts ./scripts
 COPY deploy/api-entrypoint.sh /usr/local/bin/api-entrypoint.sh
 
-RUN sed -i 's/\r$//' /usr/local/bin/api-entrypoint.sh && chmod +x /usr/local/bin/api-entrypoint.sh
+# The entrypoint is owned by root and only executable, never writable, by appuser.
+# /app is owned by appuser so Alembic and the application keep their normal file
+# permissions; `u=rwX,go=rX` leaves directories at 755 and existing executables
+# executable while stripping group/other write access.
+RUN sed -i 's/\r$//' /usr/local/bin/api-entrypoint.sh \
+ && chmod 0755 /usr/local/bin/api-entrypoint.sh \
+ && chown -R appuser:appuser /app \
+ && chmod -R u=rwX,go=rX /app
 
 EXPOSE 8000
+
+USER appuser
 
 ENTRYPOINT ["/usr/local/bin/api-entrypoint.sh"]
