@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.core.security import bearer_token
 from app.db.session import get_session
 from . import service
+from .schemas import NotificationsReadAllOut
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
 
@@ -17,6 +18,19 @@ class ReadState(BaseModel):
 def inbox(offset: int = Query(0, ge=0), limit: int = Query(50, ge=1, le=100),
           token: str = Depends(bearer_token), session: Session = Depends(get_session)):
     return service.inbox(session, token, offset, limit)
+
+
+@router.post("/read-all", response_model=NotificationsReadAllOut)
+def read_all(token: str = Depends(bearer_token), session: Session = Depends(get_session)):
+    """Mark every unread notification of the caller as read.
+
+    Declared before the `/{notification_id}` routes so the literal path is never captured
+    by a path-parameter route. `updatedCount` counts rows actually changed, so the call is
+    idempotent. `unreadCount` is re-read inside the same transaction and is NOT guaranteed
+    to be 0: a notification committed concurrently, after the update and before the count,
+    is still reported as unread.
+    """
+    return service.read_all(session, token)
 
 
 @router.get("/{notification_id}")

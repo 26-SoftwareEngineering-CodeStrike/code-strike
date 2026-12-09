@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { onShow } from '@dcloudio/uni-app'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import type { ApplicationHistoryItem, PrototypeActor } from '@codestrike/contracts'
+import { currentTransportConfig } from '@codestrike/contracts'
 import { createStudentApiClient } from '../../api/client'
+import { isAuthenticated } from '../../api/session'
+import { buildSignInUrl } from '../auth/login.vue'
 import { t, tFeedback, tStatus } from '../../i18n/index'
 import CsBottomNav from '../../components/CsBottomNav.vue'
 import CsHeader from '../../components/CsHeader.vue'
@@ -18,6 +21,14 @@ const loading = ref(true)
 const errorMessage = ref('')
 const feedback = ref('')
 const labOpen = ref(false)
+
+/**
+ * The sign-in call to action belongs to the API build only. Mock mode keeps its
+ * deterministic "Owner access required" panel.
+ */
+const apiMode = currentTransportConfig().mode === 'api'
+const needsSignIn = computed(() => apiMode && !isAuthenticated())
+function signIn() { uni.navigateTo({ url: buildSignInUrl('/pages/applications/history') }) }
 
 onShow(initialize)
 
@@ -64,6 +75,7 @@ function browseRecruitment() { if (personaAvailable) uni.navigateTo({ url: '/pag
     <view class="content">
       <text v-if="feedback" class="feedback">{{ feedback }}</text>
       <StatePanel v-if="loading" :title="t('apps.loadingTitle')" :message="t('apps.loadingMsg')" />
+      <StatePanel v-else-if="needsSignIn" :title="t('apps.signInTitle')" :message="t('apps.signInMsg')" :action-label="t('common.signIn')" @action="signIn" />
       <StatePanel v-else-if="errorMessage" :title="t('apps.ownerRequired')" :message="errorMessage" />
       <StatePanel v-else-if="applications.length === 0" :title="t('apps.emptyTitle')" :message="t('apps.emptyMsg')" />
       <view v-else class="history">
