@@ -16,9 +16,11 @@ presented as such. Every record carries a visible ``[DEMO]`` marker.
 SAFETY PROPERTIES
 -----------------
 * Idempotent. Every row has a deterministic UUIDv5 primary key and is inserted only when
-  absent. Re-running creates nothing new and changes nothing existing.
+  absent. Re-running creates nothing new and changes nothing existing, on any later date.
 * Never truncates, drops, resets or migrates the database. Only INSERTs of new demo rows.
-* Never overwrites an existing account's password. An existing username is left untouched.
+* Never overwrites an existing account's password. A username this script did not create is
+  rejected outright rather than adopted, so demo rows are never attached to somebody else's
+  account and an existing role is never changed.
 * Never modifies pre-existing users, competitions, posts, teams or survey data.
 * Credentials come from the environment, never from argv or the source file.
 * Refuses to run unless an explicit confirmation token is supplied, and refuses to run
@@ -56,6 +58,8 @@ from uuid import NAMESPACE_URL, uuid5
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from sqlalchemy import select  # noqa: E402
+from sqlalchemy.engine import make_url  # noqa: E402
+from sqlalchemy.exc import ArgumentError  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
 from app.core.config import get_settings  # noqa: E402
@@ -101,14 +105,17 @@ class GuardError(RuntimeError):
 
 
 def parse_target(url: str) -> tuple[str, str]:
-    """Return (host, database) from a SQLAlchemy MySQL URL."""
-    if '@' not in url:
-        return '', ''
-    tail = url.split('@', 1)[1]
-    hostport, _, rest = tail.partition('/')
-    host = hostport.split(':')[0]
-    database = rest.split('?')[0]
-    return host, database
+    """Return (host, database) from a SQLAlchemy MySQL URL.
+
+    SQLAlchemy's own parser is authoritative here. Splitting the string by hand misreads a URL
+    such as ``mysql+pymysql://user@127.0.0.1:3307@evil.example.com/db`` as loopback while the
+    driver actually connects to ``evil.example.com``, which would skip the remote-host guard.
+    """
+    try:
+        parsed = make_url(url)
+    except (ArgumentError, ValueError) as error:
+        raise GuardError(f'DATABASE_URL is not a parseable SQLAlchemy URL: {error}') from error
+    return parsed.host or '', parsed.database or ''
 
 
 def assert_safe_target(settings, *, dry_run: bool) -> None:
@@ -169,13 +176,30 @@ def read_password(name: str) -> str:
 
 
 def ensure_user(session: Session, username: str, role: str, password: str | None) -> User:
-    """Return the user, creating it only when absent. Never touches an existing password."""
+    """Return the demo user, creating it only when absent.
+
+    A username this script did not create is never adopted: attaching a demo profile, planner
+    rows, memberships or posts to somebody else's account would silently corrupt real data. An
+    existing demo account's password is never touched.
+    """
+    expected_id = demo_id('user', username)
     existing = session.scalar(select(User).where(User.username == username))
     if existing is not None:
+        if existing.id != expected_id:
+            raise GuardError(
+                f'Username {username!r} already belongs to an account this script did not create '
+                f'(id {existing.id}). Refusing to attach demo data to it; choose a different '
+                'BETA_DEMO_*_USERNAME.'
+            )
+        if existing.role != role:
+            raise GuardError(
+                f'Demo account {username!r} has role {existing.role!r} but {role!r} is required. '
+                'Refusing to change an existing role.'
+            )
         return existing
     if password is None:
         raise GuardError(f'User {username!r} does not exist and no password was supplied.')
-    user = User(id=demo_id('user', username), username=username, role=role,
+    user = User(id=expected_id, username=username, role=role,
                 password_hash=hash_password(password))
     session.add(user)
     session.flush()
@@ -323,6 +347,27 @@ def ensure_profile(session: Session, user: User, *, name: str, college: str, maj
     session.flush()
 
 
+def resolve_planner_day(session: Session, owner: User) -> date:
+    """Return one stable date for this owner's demo planner rows.
+
+    The date is part of each planner row's deterministic identity, so a date that follows the
+    clock would seed a fresh set of demo rows on every later day. An explicit
+    ``BETA_DEMO_PLANNER_DATE`` wins; otherwise the date already used by this owner's demo rows
+    is reused, which keeps repeated runs idempotent without updating or deleting anything.
+    """
+    override = (os.environ.get('BETA_DEMO_PLANNER_DATE') or '').strip()
+    if override:
+        try:
+            return date.fromisoformat(override)
+        except ValueError as error:
+            raise GuardError(
+                f'BETA_DEMO_PLANNER_DATE must be ISO YYYY-MM-DD, got {override!r}.'
+            ) from error
+    rows = session.scalars(select(PlannerItem).where(PlannerItem.owner_id == owner.id)).all()
+    seeded = sorted(row.date for row in rows if row.title.startswith(MARKER))
+    return seeded[0] if seeded else utcnow().date()
+
+
 def run(dry_run: bool) -> dict[str, int]:
     settings = get_settings()
     assert_safe_target(settings, dry_run=dry_run)
@@ -334,10 +379,6 @@ def run(dry_run: bool) -> dict[str, int]:
     admin_password = read_password('BETA_DEMO_ADMIN_PASSWORD')
 
     counts: dict[str, int] = {}
-
-    def bump(name: str, created: bool) -> None:
-        if created:
-            counts[name] = counts.get(name, 0) + 1
 
     session = get_session_factory()()
     try:
@@ -406,7 +447,7 @@ def run(dry_run: bool) -> dict[str, int]:
         ensure_post(session, 'post-pending', competition=competitions['robotics'],
                     author=extras[0], text='Synthetic post awaiting moderation.', approved=False)
 
-        today = utcnow().date()
+        today = resolve_planner_day(session, student)
         ensure_planner_item(session, student, kind='Course', title='Demo Lecture',
                             day=today, start=time(8, 0), end=time(9, 40),
                             room='[DEMO] Room 101')
@@ -423,14 +464,12 @@ def run(dry_run: bool) -> dict[str, int]:
             ('planner_items', PlannerItem),
         )}
         for name in before:
-            bump(name, after[name] != before[name])
+            counts[name] = after[name] - before[name]
 
         if dry_run:
             session.rollback()
-            raise SystemExit('Dry run complete. Nothing was written.')
+            return counts
         session.commit()
-    except SystemExit:
-        raise
     except Exception:
         session.rollback()
         raise
@@ -447,10 +486,14 @@ def main() -> None:
         counts = run(args.dry_run)
     except GuardError as error:
         parser.error(str(error))
-    print('Demo seed complete. Rows created this run:')
+    if args.dry_run:
+        print('Dry run complete. No rows were committed.')
+        print('Rows that would be created:')
+    else:
+        print('Demo seed complete. Rows created this run:')
     for name, value in sorted(counts.items()):
         print(f'  {name}: {value}')
-    if not counts:
+    if not any(counts.values()):
         print('  (nothing new — the demo data was already present)')
 
 
