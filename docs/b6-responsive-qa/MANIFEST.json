@@ -1,0 +1,10 @@
+{
+  "package": "04-ZhiqiangWu-ResponsiveVerification.zip",
+  "owner": "吴志强 (Zhiqiang Wu)",
+  "title": "响应式验证（证据包）",
+  "baselineCommit": "8c60822e9af5a8fc7171cad4612d910426e8540a",
+  "baselineTree": "26640c8ad54d2a7ed526fb487ae6af027d7747e0",
+  "suggestedBranch": "feat/26-frontend-ui-polish",
+  "suggestedCommit": null,
+  "changedFiles": []
+}
