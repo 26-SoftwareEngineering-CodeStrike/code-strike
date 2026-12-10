@@ -102,6 +102,9 @@ const en = {
   'compCard.open': 'Open',
   'compCard.closed': 'Registration closed',
   'compCard.deadline': 'Registration deadline',
+  'compCard.daysLeft': '{count} days left',
+  'compCard.closesToday': 'Closes today',
+  'compCard.closedShort': 'Closed',
 
   'recCard.skillsOverlap': 'Skills overlap',
   'recCard.noSkillOverlap': 'No skill overlap',
@@ -772,6 +775,8 @@ const en = {
   'profile.hubPostsCopy': 'Track Pending, Approved, Rejected and Superseded revisions',
   'profile.hubSubmissions': 'My competition submissions',
   'profile.hubSubmissionsCopy': 'Review or revise competitions you proposed',
+  'profile.hubNotifications': 'Notifications',
+  'profile.hubNotificationsCopy': 'Unread updates, approvals and deadline reminders',
 
   'security.eyebrow': 'Account security',
   'security.title': 'Security',
@@ -900,6 +905,9 @@ const zhCN: Record<MessageKey, string> = {
   'compCard.open': '报名中',
   'compCard.closed': '报名已截止',
   'compCard.deadline': '报名截止日期',
+  'compCard.daysLeft': '{count} 天后截止',
+  'compCard.closesToday': '今天截止',
+  'compCard.closedShort': '已截止',
 
   'recCard.skillsOverlap': '技能匹配',
   'recCard.noSkillOverlap': '暂无技能重合',
@@ -1560,6 +1568,8 @@ const zhCN: Record<MessageKey, string> = {
   'profile.hubPostsCopy': '查看待审核、已通过、已驳回与已覆盖版本状态',
   'profile.hubSubmissions': '我的竞赛投稿',
   'profile.hubSubmissionsCopy': '查看、修订或撤回你提交的竞赛信息',
+  'profile.hubNotifications': '消息通知',
+  'profile.hubNotificationsCopy': '未读消息、审核结果与截止日期提醒',
 
   'security.eyebrow': '账号安全',
   'security.title': '安全设置',
