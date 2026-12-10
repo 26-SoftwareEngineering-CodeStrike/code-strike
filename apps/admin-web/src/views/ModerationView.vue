@@ -404,8 +404,8 @@ async function applyDecision(action: Action) {
       />
 
       <div class="revision-grid" :class="{ 'revision-grid--single': !detail.effective }">
-        <section class="revision-panel revision-panel--proposed">
-          <h3>{{ t('moderation.proposedHeading') }}</h3>
+        <section class="revision-panel revision-panel--proposed" aria-labelledby="revision-proposed-heading">
+          <h3 id="revision-proposed-heading">{{ t('moderation.proposedHeading') }}</h3>
           <dl class="revision-fields">
             <template v-for="entry in entriesFor(detail.kind, detail.proposed)" :key="entry.label">
               <dt>{{ entry.label }}</dt>
@@ -438,8 +438,8 @@ async function applyDecision(action: Action) {
           </div>
         </section>
 
-        <section v-if="detail.effective" class="revision-panel revision-panel--effective">
-          <h3>{{ t('moderation.effectiveHeading') }}</h3>
+        <section v-if="detail.effective" class="revision-panel revision-panel--effective" aria-labelledby="revision-effective-heading">
+          <h3 id="revision-effective-heading">{{ t('moderation.effectiveHeading') }}</h3>
           <dl class="revision-fields">
             <template v-for="entry in entriesFor(detail.kind, detail.effective)" :key="entry.label">
               <dt>{{ entry.label }}</dt>
