@@ -60,9 +60,9 @@ async function logout() {
             <h1>{{ pageTitle }}</h1>
           </div>
           <div class="toolbar">
-            <el-button plain size="small" :aria-label="t('shell.switchLangAria')" @click="toggleLocale">{{ t('shell.switchLang') }}</el-button>
+            <el-button plain :aria-label="t('shell.switchLangAria')" @click="toggleLocale">{{ t('shell.switchLang') }}</el-button>
             <template v-if="live">
-              <span>{{ sessionUser?.username }}</span>
+              <span class="topbar__user">{{ sessionUser?.username }}</span>
               <el-button :loading="signingOut" @click="logout">{{ t('shell.signOut') }}</el-button>
             </template>
             <el-tag v-else effect="plain" type="info">{{ t('shell.adminDemo') }}</el-tag>
