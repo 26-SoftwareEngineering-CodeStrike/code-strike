@@ -8,6 +8,7 @@ import { toStatePanel } from '../../api/error-presentation'
 import { t } from '../../i18n/index'
 import CsHeader from '../../components/CsHeader.vue'
 import StatePanel from '../../components/StatePanel.vue'
+import { themeClass } from '../../theme/index'
 
 const api = createStudentApiClient()
 const competitionId = ref('')
@@ -77,7 +78,7 @@ async function save() {
 </script>
 
 <template>
-  <view class="page-shell">
+  <view class="page-shell" :class="themeClass">
     <CsHeader back :eyebrow="t('editor.eyebrow')" :title="postId ? t('editor.editTitle') : t('editor.createTitle')" />
     <view class="cm-page cm-stack">
       <StatePanel v-if="loading" :title="t('editor.loadingTitle')" :message="t('editor.loadingMsg')" />

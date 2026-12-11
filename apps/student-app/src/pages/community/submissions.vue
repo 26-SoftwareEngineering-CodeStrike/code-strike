@@ -8,6 +8,7 @@ import { t, tStatus } from '../../i18n/index'
 import CsHeader from '../../components/CsHeader.vue'
 import CsBottomNav from '../../components/CsBottomNav.vue'
 import StatePanel from '../../components/StatePanel.vue'
+import { themeClass } from '../../theme/index'
 
 const api = createStudentApiClient()
 const rows = ref<CompetitionSubmissionDto[]>([])
@@ -110,7 +111,7 @@ function signIn() { uni.navigateTo({url:'/pages/auth/login?back=1'}) }
 function openCompetition(id: string) { uni.navigateTo({url:'/pages/competition/detail?id=' + encodeURIComponent(id)}) }
 </script>
 <template>
-  <view class="page-shell">
+  <view class="page-shell" :class="themeClass">
     <CsHeader back :eyebrow="t('submissions.eyebrow')" :title="t('submissions.title')" />
     <view class="cm-page cm-stack">
       <StatePanel v-if="loading" :title="t('submissions.loadingTitle')" :message="t('submissions.loadingMsg')" />

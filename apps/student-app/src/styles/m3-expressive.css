@@ -1,0 +1,72 @@
+/* Material 3 Expressive Motion & Shape Interaction Primitives */
+
+@keyframes m3RiseIn {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.982);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes m3SheetUp {
+  0% {
+    opacity: 0;
+    transform: translateY(36px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes m3FadeIn {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes m3IndicatorPop {
+  0% {
+    transform: scaleX(0.55) scaleY(0.84);
+    opacity: 0.6;
+  }
+  100% {
+    transform: scaleX(1) scaleY(1);
+    opacity: 1;
+  }
+}
+
+.m3-enter {
+  animation: m3RiseIn 420ms var(--m3-spring-expressive) both;
+}
+
+.m3-enter-delay-1 {
+  animation: m3RiseIn 440ms var(--m3-spring-expressive) 45ms both;
+}
+
+.m3-enter-delay-2 {
+  animation: m3RiseIn 460ms var(--m3-spring-expressive) 90ms both;
+}
+
+.m3-sheet-enter {
+  animation: m3SheetUp var(--m3-dur-sheet) var(--m3-spring-expressive) both;
+}
+
+.m3-scrim-enter {
+  animation: m3FadeIn 220ms var(--m3-spring-effects) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m3-enter,
+  .m3-enter-delay-1,
+  .m3-enter-delay-2,
+  .m3-sheet-enter,
+  .m3-scrim-enter {
+    animation: none !important;
+  }
+  button {
+    transition: none !important;
+  }
+}

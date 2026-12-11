@@ -10,6 +10,7 @@ import CsHeader from '../../components/CsHeader.vue'
 import CsBottomNav from '../../components/CsBottomNav.vue'
 import StatePanel from '../../components/StatePanel.vue'
 import CommunityImage from '../../components/CommunityImage.vue'
+import { themeClass } from '../../theme/index'
 
 const api = createStudentApiClient()
 const postId = ref('')
@@ -137,7 +138,7 @@ function sendComment() {
 </script>
 
 <template>
-  <view class="page-shell">
+  <view class="page-shell" :class="themeClass">
     <CsHeader back :eyebrow="t('post.eyebrow')" :title="t('post.title')" />
     <view class="cm-page cm-stack">
       <StatePanel v-if="loading" :title="t('post.loadingTitle')" :message="t('post.loadingMsg')" />

@@ -32,26 +32,111 @@ const countdown = computed(() => {
 </script>
 
 <template>
-  <button class="card" @click="$emit('open', competition.id)">
+  <button class="card m3-enter" @click="$emit('open', competition.id)">
     <view class="card__accent" :class="`card__accent--${competition.coverTone.toLowerCase()}`" />
     <view class="card__body">
-      <view class="card__rail"><text class="card__category">{{ competition.category }}</text><StatusBadge :label="countdown.label" :tone="countdown.tone" /></view>
+      <view class="card__rail">
+        <text class="card__category">{{ competition.category }}</text>
+        <StatusBadge :label="countdown.label" :tone="countdown.tone" />
+      </view>
       <text class="card__title">{{ competition.title }}</text>
       <text class="card__eligibility">{{ competition.eligibilitySummary }}</text>
-      <view class="card__meta"><view><text class="card__meta-label">{{ t('compCard.deadline') }}</text><text class="card__meta-value">{{ deadlineLabel(competition.registrationDeadline) }}</text></view><text class="card__arrow">›</text></view>
+      <view class="card__meta">
+        <view>
+          <text class="card__meta-label">{{ t('compCard.deadline') }}</text>
+          <text class="card__meta-value">{{ deadlineLabel(competition.registrationDeadline) }}</text>
+        </view>
+        <view class="card__go" aria-hidden="true"><text class="card__arrow">›</text></view>
+      </view>
     </view>
   </button>
 </template>
 
 <style scoped>
-.card { position: relative; display: flex; align-items: stretch; justify-content: flex-start; width: 100%; min-height: 0; margin: 0; padding: 0; overflow: hidden; text-align: left; background: var(--cs-glass-fill); border: 1px solid var(--cs-glass-border); border-radius: 18px; box-shadow: var(--cs-glass-highlight), var(--cs-glass-shadow); -webkit-backdrop-filter: var(--cs-glass-blur); backdrop-filter: var(--cs-glass-blur); }
-.card__accent { width: 6px; flex: 0 0 auto; background: #2563eb; }
-.card__accent--amber { background: #d69e2e; }.card__accent--forest { background: #16856b; }
-.card__body { flex: 1; min-width: 0; padding: 18px; }
+.card {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 10px 10px 10px 10px;
+  overflow: hidden;
+  text-align: left;
+  background: var(--m3-surface-container-low);
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: 26px;
+  box-shadow: var(--m3-shadow-soft);
+}
+.card:active {
+  transform: scale(0.978);
+  border-radius: 20px;
+}
+.card__accent {
+  width: 7px;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: var(--m3-primary);
+}
+.card__accent--amber { background: var(--m3-warning); }
+.card__accent--forest { background: var(--m3-success); }
+.card__body { flex: 1; min-width: 0; padding: 10px 12px 10px 14px; }
 .card__rail { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.card__category { display: inline-flex; align-items: center; min-height: 24px; max-width: 100%; padding: 3px 9px; overflow: hidden; color: #344054; background: #eef3f8; border: 1px solid #dfe4ea; border-radius: 7px; font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-.card__title { display: block; margin-top: 13px; color: #14213d; font-size: 20px; font-weight: 750; line-height: 1.3; }
-.card__eligibility { display: block; margin-top: 8px; color: #667085; font-size: 15px; line-height: 1.5; }
-.card__meta { display: flex; align-items: flex-end; justify-content: space-between; margin-top: 16px; padding-top: 14px; border-top: 1px solid #e7ebf0; }
-.card__meta-label,.card__meta-value { display: block; }.card__meta-label { color: #8993a4; font-size: 12px; }.card__meta-value { margin-top: 3px; color: #344054; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }.card__arrow { color: #2563eb; font-size: 28px; line-height: 1; }
+.card__category {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  max-width: 100%;
+  padding: 4px 11px;
+  overflow: hidden;
+  color: var(--m3-on-secondary-container);
+  background: var(--m3-secondary-container);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 750;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card__title {
+  display: block;
+  margin-top: 12px;
+  color: var(--m3-on-surface);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.28;
+  letter-spacing: -0.02em;
+}
+.card__eligibility {
+  display: block;
+  margin-top: 7px;
+  color: var(--m3-on-surface-variant);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.card__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+  padding: 11px 12px 11px 14px;
+  background: var(--m3-surface-container);
+  border-radius: 16px;
+}
+.card__meta-label,
+.card__meta-value { display: block; }
+.card__meta-label { color: var(--m3-on-surface-subtle); font-size: 11px; font-weight: 700; }
+.card__meta-value { margin-top: 2px; color: var(--m3-on-surface); font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.card__go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  color: var(--m3-on-primary-container);
+  background: var(--m3-primary-container);
+  border-radius: 999px;
+}
+.card__arrow { font-size: 22px; font-weight: 700; line-height: 1; transform: translateY(-1px); }
 </style>

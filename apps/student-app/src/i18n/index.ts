@@ -866,6 +866,31 @@ const en = {
   'activity.openDraft': 'Inspect latest revision',
   'activity.competitionFallback': 'Competition {id}',
   'activity.linksCount': '{count} link(s)',
+
+  // Material 3 Expressive Theme Switcher
+  'theme.openPickerAria': 'Choose color theme',
+  'theme.sheetTitle': 'Color theme',
+  'theme.sheetCopy': 'Material 3 Expressive tonal palettes — switch anytime.',
+  'theme.closeAria': 'Close color theme picker',
+  'theme.activeBadge': 'Active',
+  'theme.profileHeading': 'Appearance & theme',
+  'theme.profileCopy': 'Personalize the student interface with five Material 3 Expressive tonal palettes.',
+  'theme.currentLabel': 'Current theme: {name}',
+  'theme.cobalt.name': 'Cobalt Lime',
+  'theme.cobalt.short': 'Cobalt',
+  'theme.cobalt.tagline': 'Signature CodeStrike cobalt & volt lime',
+  'theme.matcha.name': 'Matcha Botanical',
+  'theme.matcha.short': 'Matcha',
+  'theme.matcha.tagline': 'Calm forest green & yuzu citrus',
+  'theme.terracotta.name': 'Terracotta Sunset',
+  'theme.terracotta.short': 'Sunset',
+  'theme.terracotta.tagline': 'Warm clay coral & marigold gold',
+  'theme.berry.name': 'Berry Wisteria',
+  'theme.berry.short': 'Berry',
+  'theme.berry.tagline': 'Expressive violet & petal rose',
+  'theme.ocean.name': 'Ocean Mineral',
+  'theme.ocean.short': 'Ocean',
+  'theme.ocean.tagline': 'Crisp deep teal & seafoam mint',
 } as const
 
 export type MessageKey = keyof typeof en
@@ -1659,6 +1684,31 @@ const zhCN: Record<MessageKey, string> = {
   'activity.openDraft': '查看最新版本',
   'activity.competitionFallback': '竞赛 {id}',
   'activity.linksCount': '{count} 条链接',
+
+  // Material 3 Expressive 主题配色切换
+  'theme.openPickerAria': '切换主题配色',
+  'theme.sheetTitle': '主题配色',
+  'theme.sheetCopy': 'Material 3 Expressive 色调主题，随时实时切换。',
+  'theme.closeAria': '关闭主题配色面板',
+  'theme.activeBadge': '使用中',
+  'theme.profileHeading': '外观与主题色',
+  'theme.profileCopy': '五套 Material 3 Expressive 色调方案，点击即可实时切换并自动保存。',
+  'theme.currentLabel': '当前主题：{name}',
+  'theme.cobalt.name': '钴蓝青柠',
+  'theme.cobalt.short': '钴蓝',
+  'theme.cobalt.tagline': 'CodeStrike 品牌钴蓝与高能青柠（默认）',
+  'theme.matcha.name': '抹茶森林',
+  'theme.matcha.short': '抹茶',
+  'theme.matcha.tagline': '舒缓松林青绿与清新柚子黄',
+  'theme.terracotta.name': '赤陶日落',
+  'theme.terracotta.short': '赤陶',
+  'theme.terracotta.tagline': '温暖赤陶珊瑚与万寿菊暖金',
+  'theme.berry.name': '莓果紫藤',
+  'theme.berry.short': '紫藤',
+  'theme.berry.tagline': '经典 M3E 紫藤紫与花瓣柔粉',
+  'theme.ocean.name': '海盐青碧',
+  'theme.ocean.short': '青碧',
+  'theme.ocean.tagline': '冷静矿石青蓝与海沫薄荷',
 }
 
 const messages: Record<Locale, Record<MessageKey, string>> = {
