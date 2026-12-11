@@ -83,6 +83,8 @@ const en = {
   'header.openPrototypeLab': 'Open Prototype Lab',
   'header.notifications': 'Notifications',
   'header.noNewNotifications': 'No new notifications',
+  'header.unreadAria': '{count} unread notifications',
+  'header.noUnreadAria': 'Notifications, none unread',
 
   'nav.aria': 'Primary navigation',
   'nav.competitions': 'Competitions',
@@ -100,6 +102,9 @@ const en = {
   'compCard.open': 'Open',
   'compCard.closed': 'Registration closed',
   'compCard.deadline': 'Registration deadline',
+  'compCard.daysLeft': '{count} days left',
+  'compCard.closesToday': 'Closes today',
+  'compCard.closedShort': 'Closed',
 
   'recCard.skillsOverlap': 'Skills overlap',
   'recCard.noSkillOverlap': 'No skill overlap',
@@ -125,6 +130,16 @@ const en = {
   'index.labCopy': 'Local display controls only',
   'index.labNote': 'This control changes a deterministic Mock response. It is not authentication or a backend connection.',
   'index.simulateFailure': 'Simulate failure',
+  'index.filterCategory': 'Category',
+  'index.categoryAll': 'All categories',
+  'index.filterDeadline': 'Registration',
+  'index.deadlineAll': 'Any status',
+  'index.deadlineOpen': 'Open',
+  'index.deadlineClosed': 'Closed',
+  'index.filterSort': 'Sort by',
+  'index.sortNearest': 'Nearest deadline',
+  'index.sortLatest': 'Latest posted',
+  'index.filterReset': 'Reset filters',
 
   // Competition detail
   'compDetail.eyebrow': 'Competition community',
@@ -302,6 +317,7 @@ const en = {
   'login.newTo': 'New to CodeStrike?',
   'login.createAccount': 'Create an account',
   'login.failed': 'Sign in failed',
+  'login.continue': 'Continue',
 
   'register.eyebrow': 'Account',
   'register.title': 'Create account',
@@ -397,6 +413,10 @@ const en = {
   'notif.openTarget': 'Open related page',
   'notif.loadingMore': 'Loading more…',
   'notif.loadMore': 'Load more notifications',
+  'notif.markAllRead': 'Mark all as read',
+  'notif.markingAllRead': 'Marking all as read…',
+  'notif.markedAllRead': 'Marked {count} notification(s) as read.',
+  'notif.markAllFailed': 'Could not mark all notifications as read',
 
   // Recruitment detail & prototype review
   'recDetail.eyebrow': 'Team recruitment',
@@ -489,6 +509,8 @@ const en = {
   'teams.historyNote': 'Team contacts and captain actions are no longer available.',
   'teams.createTeam': 'Create a team',
   'teams.myApplications': 'My applications',
+  'teams.signInTitle': 'Sign in to see your teams',
+  'teams.signInMsg': 'Team memberships are private to your signed-in account.',
 
   'teamCreate.eyebrow': 'Team setup',
   'teamCreate.title': 'Create team',
@@ -600,6 +622,8 @@ const en = {
   'apps.withdrawContent': 'The Pending record will become Withdrawn and stay in history.',
   'apps.reapplyTitle': 'Create a new application?',
   'apps.reapplyContent': 'Current eligibility is checked. The old history record will not be changed.',
+  'apps.signInTitle': 'Sign in to see your applications',
+  'apps.signInMsg': 'Application history is private to your signed-in account.',
 
   'captainReview.eyebrow': 'Team applications',
   'captainReview.title': 'Captain review',
@@ -627,6 +651,11 @@ const en = {
   'captainReview.labLabel': 'Recruitment review',
   'captainReview.labCopy': "Inspect this team's approved and proposed recruitment versions.",
   'captainReview.labButton': 'Inspect revision differences',
+  'captainReview.rejectReasonTitle': 'Reject this applicant?',
+  'captainReview.rejectReasonPlaceholder': 'Tell the applicant why they were not admitted',
+  'captainReview.rejectReasonHint': 'The reason is shared with the applicant and stays in application history.',
+  'captainReview.rejectReasonConfirm': 'Reject with this reason',
+  'captainReview.rejectReasonCancel': 'Cancel',
 
   // Planner
   'planner.eyebrow': 'Private schedule',
@@ -746,6 +775,8 @@ const en = {
   'profile.hubPostsCopy': 'Track Pending, Approved, Rejected and Superseded revisions',
   'profile.hubSubmissions': 'My competition submissions',
   'profile.hubSubmissionsCopy': 'Review or revise competitions you proposed',
+  'profile.hubNotifications': 'Notifications',
+  'profile.hubNotificationsCopy': 'Unread updates, approvals and deadline reminders',
 
   'security.eyebrow': 'Account security',
   'security.title': 'Security',
@@ -856,6 +887,8 @@ const zhCN: Record<MessageKey, string> = {
   'header.openPrototypeLab': '打开原型实验室',
   'header.notifications': '通知消息',
   'header.noNewNotifications': '暂无新通知',
+  'header.unreadAria': '{count} 条未读通知',
+  'header.noUnreadAria': '通知消息，暂无未读',
 
   'nav.aria': '底部导航',
   'nav.competitions': '竞赛',
@@ -872,6 +905,9 @@ const zhCN: Record<MessageKey, string> = {
   'compCard.open': '报名中',
   'compCard.closed': '报名已截止',
   'compCard.deadline': '报名截止日期',
+  'compCard.daysLeft': '{count} 天后截止',
+  'compCard.closesToday': '今天截止',
+  'compCard.closedShort': '已截止',
 
   'recCard.skillsOverlap': '技能匹配',
   'recCard.noSkillOverlap': '暂无技能重合',
@@ -897,6 +933,16 @@ const zhCN: Record<MessageKey, string> = {
   'index.labCopy': '仅限本地显示调试',
   'index.labNote': '此开关仅用于触发模拟失败状态，不代表真实鉴权或后端连接。',
   'index.simulateFailure': '模拟加载失败',
+  'index.filterCategory': '竞赛分类',
+  'index.categoryAll': '全部分类',
+  'index.filterDeadline': '报名状态',
+  'index.deadlineAll': '全部状态',
+  'index.deadlineOpen': '报名进行中',
+  'index.deadlineClosed': '报名已结束',
+  'index.filterSort': '排序方式',
+  'index.sortNearest': '截止时间最近',
+  'index.sortLatest': '最新发布',
+  'index.filterReset': '重置筛选',
 
   'compDetail.eyebrow': '竞赛社区',
   'compDetail.defaultTitle': '竞赛详情',
@@ -1071,6 +1117,7 @@ const zhCN: Record<MessageKey, string> = {
   'login.newTo': '还没有 CodeStrike 账号？',
   'login.createAccount': '注册新账号',
   'login.failed': '登录失败',
+  'login.continue': '继续',
 
   'register.eyebrow': '账号',
   'register.title': '创建账号',
@@ -1165,6 +1212,10 @@ const zhCN: Record<MessageKey, string> = {
   'notif.openTarget': '查看相关页面',
   'notif.loadingMore': '正在加载更多…',
   'notif.loadMore': '加载更多通知',
+  'notif.markAllRead': '全部标为已读',
+  'notif.markingAllRead': '正在全部标为已读…',
+  'notif.markedAllRead': '已将 {count} 条通知标记为已读。',
+  'notif.markAllFailed': '无法将全部通知标记为已读',
 
   'recDetail.eyebrow': '队伍招募',
   'recDetail.defaultTitle': '招募详情',
@@ -1255,6 +1306,8 @@ const zhCN: Record<MessageKey, string> = {
   'teams.historyNote': '队伍联系方式及队长权限已失效。',
   'teams.createTeam': '创建队伍',
   'teams.myApplications': '我的申请',
+  'teams.signInTitle': '登录后查看我的队伍',
+  'teams.signInMsg': '队伍成员信息仅对登录账号本人可见。',
 
   'teamCreate.eyebrow': '组建队伍',
   'teamCreate.title': '创建队伍',
@@ -1365,6 +1418,8 @@ const zhCN: Record<MessageKey, string> = {
   'apps.withdrawContent': '撤回后状态将变为“已撤回”，并保留在申请历史中。',
   'apps.reapplyTitle': '重新发起入队申请？',
   'apps.reapplyContent': '系统会重新校验当前资格，原有的历史记录不会被修改。',
+  'apps.signInTitle': '登录后查看我的申请',
+  'apps.signInMsg': '入队申请记录仅对登录账号本人可见。',
 
   'captainReview.eyebrow': '入队审批',
   'captainReview.title': '队长审批',
@@ -1392,6 +1447,11 @@ const zhCN: Record<MessageKey, string> = {
   'captainReview.labLabel': '招募审核对比',
   'captainReview.labCopy': '查看该队伍已生效版本与待审草稿版本的差异。',
   'captainReview.labButton': '查看版本差异',
+  'captainReview.rejectReasonTitle': '确认拒绝该申请人？',
+  'captainReview.rejectReasonPlaceholder': '请填写拒绝原因，申请人可见',
+  'captainReview.rejectReasonHint': '拒绝原因会告知申请人，并保留在申请历史中。',
+  'captainReview.rejectReasonConfirm': '填写原因并拒绝',
+  'captainReview.rejectReasonCancel': '取消',
 
   'planner.eyebrow': '个人日程',
   'planner.title': '日程规划',
@@ -1508,6 +1568,8 @@ const zhCN: Record<MessageKey, string> = {
   'profile.hubPostsCopy': '查看待审核、已通过、已驳回与已覆盖版本状态',
   'profile.hubSubmissions': '我的竞赛投稿',
   'profile.hubSubmissionsCopy': '查看、修订或撤回你提交的竞赛信息',
+  'profile.hubNotifications': '消息通知',
+  'profile.hubNotificationsCopy': '未读消息、审核结果与截止日期提醒',
 
   'security.eyebrow': '账号安全',
   'security.title': '安全设置',

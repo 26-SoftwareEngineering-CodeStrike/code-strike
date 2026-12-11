@@ -1,4 +1,4 @@
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 from app.core.exceptions import DomainError
 from app.core.security import require_actor
@@ -38,3 +38,28 @@ def detail(session: Session, token: str, notification_id: str, read: bool | None
             n.is_read = read
         # Target IDs convey no permission. Target endpoints always reauthorize current access.
         return present(n)
+
+
+def read_all(session: Session, token: str) -> dict:
+    """Mark every unread notification of the current actor as read, in one transaction.
+
+    The UPDATE and the post-update unread count share a single transaction, and the UPDATE
+    filters on ``is_read IS false`` so ``updatedCount`` counts rows actually changed rather
+    than rows merely matched; a repeated call therefore reports 0.
+
+    ``unreadCount`` is NOT guaranteed to be 0. It is re-read after the UPDATE inside the
+    same transaction, so a notification committed by a concurrent request between the two
+    statements is still counted as unread, and the caller must treat a non-zero value as
+    "new notifications arrived", not as a failure.
+    """
+    with session.begin():
+        actor = require_actor(session, token)
+        result = session.execute(
+            update(Notification)
+            .where(Notification.recipient_id == actor.id, Notification.is_read.is_(False))
+            .values(is_read=True)
+            .execution_options(synchronize_session=False)
+        )
+        unread = session.scalar(select(func.count()).select_from(Notification).where(
+            Notification.recipient_id == actor.id, Notification.is_read.is_(False)))
+        return {"updatedCount": result.rowcount, "unreadCount": unread}

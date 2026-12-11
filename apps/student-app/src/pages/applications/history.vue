@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { onShow } from '@dcloudio/uni-app'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import type { ApplicationHistoryItem, PrototypeActor } from '@codestrike/contracts'
+import { currentTransportConfig } from '@codestrike/contracts'
 import { createStudentApiClient } from '../../api/client'
+import { isAuthenticated } from '../../api/session'
+import { buildSignInUrl } from '../auth/login.vue'
 import { t, tFeedback, tStatus } from '../../i18n/index'
 import CsBottomNav from '../../components/CsBottomNav.vue'
 import CsHeader from '../../components/CsHeader.vue'
@@ -18,6 +21,14 @@ const loading = ref(true)
 const errorMessage = ref('')
 const feedback = ref('')
 const labOpen = ref(false)
+
+/**
+ * The sign-in call to action belongs to the API build only. Mock mode keeps its
+ * deterministic "Owner access required" panel.
+ */
+const apiMode = currentTransportConfig().mode === 'api'
+const needsSignIn = computed(() => apiMode && !isAuthenticated())
+function signIn() { uni.navigateTo({ url: buildSignInUrl('/pages/applications/history') }) }
 
 onShow(initialize)
 
@@ -64,6 +75,7 @@ function browseRecruitment() { if (personaAvailable) uni.navigateTo({ url: '/pag
     <view class="content">
       <text v-if="feedback" class="feedback">{{ feedback }}</text>
       <StatePanel v-if="loading" :title="t('apps.loadingTitle')" :message="t('apps.loadingMsg')" />
+      <StatePanel v-else-if="needsSignIn" :title="t('apps.signInTitle')" :message="t('apps.signInMsg')" :action-label="t('common.signIn')" @action="signIn" />
       <StatePanel v-else-if="errorMessage" :title="t('apps.ownerRequired')" :message="errorMessage" />
       <StatePanel v-else-if="applications.length === 0" :title="t('apps.emptyTitle')" :message="t('apps.emptyMsg')" />
       <view v-else class="history">
@@ -85,4 +97,7 @@ function browseRecruitment() { if (personaAvailable) uni.navigateTo({ url: '/pag
 <style scoped>
 .content { max-width:860px; margin:0 auto; padding:20px 16px; padding-bottom:calc(128px + constant(safe-area-inset-bottom)); padding-bottom:calc(128px + env(safe-area-inset-bottom)); }.feedback { display:block; margin:0 0 14px; padding:13px 15px; color:#344054; background:#eef4ff; border-radius:12px; font-size:14px; }.history { display:flex; flex-direction:column; gap:12px; margin-top:14px; }.intro { padding:16px 18px; color:#344054; background: var(--cs-glass-fill); border: 1px solid var(--cs-glass-border); border-radius:15px; box-shadow: var(--cs-glass-highlight), var(--cs-glass-shadow); -webkit-backdrop-filter: var(--cs-glass-blur); backdrop-filter: var(--cs-glass-blur); }.intro__label,.intro__copy,.competition,.team,.reason,.membership { display:block; }.intro__label { color:#14213d; font-size:18px; font-weight:750; letter-spacing:0; }.intro__copy { margin-top:5px; color:#667085; font-size:14px; line-height:1.5; }.application-card { padding:18px; background: var(--cs-glass-fill); border: 1px solid var(--cs-glass-border); border-radius:16px; box-shadow: var(--cs-glass-highlight), var(--cs-glass-shadow); -webkit-backdrop-filter: var(--cs-glass-blur); backdrop-filter: var(--cs-glass-blur); }.application-card__top { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }.competition { color:#667085; font-size:13px; line-height:1.35; }.team { margin-top:4px; color:#14213d; font-size:20px; font-weight:750; }.status { flex:none; padding:5px 9px; border-radius:7px; font-size:12px; font-weight:750; }.status--pending{color:#6f4a00;background:#fff3d6}.status--approved{color:#126b57;background:#edf8f4}.status--rejected{color:#9f3f38;background:#fff0ec}.status--withdrawn{color:#667085;background:#eef3f8}.status--invalidated{color:#475467;background:#e7ebf0}.dates { display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:14px; color:#667085; font-size:13px; }.reason,.membership { margin-top:12px; padding:12px; color:#475467; background:#f7f9fb; border-radius:10px; font-size:14px; line-height:1.45; }.membership.current { color:#126b57; background:#edf8f4; }.action,.browse-link,.captain-link { width:100%; min-height:46px; margin:14px 0 0; border-radius:11px; font-size:14px; font-weight:700; }.action,.browse-link { color:#1e56b3; background:#eef4ff; }.action--withdraw { color:#9f3f38; background:#fff0ec; }.captain-link { color:#475467; background:#eef3f8; }
 @media(min-width:680px){.content{padding:28px 40px calc(138px + env(safe-area-inset-bottom));}.history{display:grid;grid-template-columns:1fr 1fr}.intro{grid-column:1/-1}}
+/* Retained from the removed legacy block: not duplicated by the rules above. */
+.feedback { line-height: 1.45; }
+.action,.browse-link,.captain-link { padding: 20rpx; line-height: 1.2; }
 </style>

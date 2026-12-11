@@ -110,4 +110,8 @@ function openMyTeams() { uni.redirectTo({ url: '/pages/teams/index' }) }
 .submission { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 22px; padding: 15px; background: #eef4ff; border-radius: 13px; }.submission__title { font-size: 15px; font-weight: 750; }.submission__copy { margin-top: 3px; color: #526581; font-size: 13px; line-height: 1.4; }
 .primary { width: 100%; min-height: 48px; margin: 20px 0 0; color: #fff; background: #2563eb; border-radius: 12px; font-size: 15px; font-weight: 700; }.feedback { margin-top: 14px; padding: 15px; color: #8a3c34; background: #fff0ec; border: 1px solid #f1d1ca; border-radius: 14px; font-size: 14px; line-height: 1.5; }.feedback.success { color: #126b57; background: #edf8f4; border-color: #cbe9df; }.feedback button { min-height: 44px; margin: 12px 0 0; padding: 0 14px; color: #fff; background: #2563eb; border-radius: 10px; font-size: 14px; font-weight: 700; }
 @media(min-width:680px){.content{padding:28px 40px calc(138px + env(safe-area-inset-bottom));}}
+/* Retained from the removed legacy block: not duplicated by the rules above. */
+.label { letter-spacing: 1.4rpx; }
+.skills button { line-height: 1.1; }
+.primary { padding: 22rpx; }
 </style>

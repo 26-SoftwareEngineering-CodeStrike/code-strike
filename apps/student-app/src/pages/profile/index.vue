@@ -240,6 +240,13 @@ function openSubmissions() {
               </view>
               <text class="hub-row__arrow">›</text>
             </button>
+            <button v-if="api.notifications" class="hub-row" @click="openNotifications">
+              <view class="hub-row__body">
+                <text class="hub-row__title">{{ t('profile.hubNotifications') }}</text>
+                <text class="hub-row__copy">{{ t('profile.hubNotificationsCopy') }}</text>
+              </view>
+              <text class="hub-row__arrow">›</text>
+            </button>
           </view>
         </view>
 
