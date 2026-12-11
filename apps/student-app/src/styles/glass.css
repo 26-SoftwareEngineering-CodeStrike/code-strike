@@ -1,0 +1,59 @@
+/* Material 3 Expressive Tonal Elevation Surfaces
+   Replaces generic translucent white boxes with warm/cool tinted tonal containers
+   derived from the active theme, while preserving `--cs-glass-*` variable names
+   for full compatibility across every page and mp-weixin. */
+page,
+:root,
+.theme--cobalt,
+.theme--matcha,
+.theme--terracotta,
+.theme--berry,
+.theme--ocean {
+  --cs-glass-fill: var(--m3-surface-container-low);
+  --cs-glass-fill-strong: var(--m3-header-bg);
+  --cs-glass-border: var(--m3-outline-variant);
+  --cs-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  --cs-glass-shadow: var(--m3-shadow-soft);
+  --cs-glass-blur: blur(18px) saturate(135%);
+  --cs-glass-radius: var(--m3-radius-lg);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  page,
+  :root,
+  .theme--cobalt,
+  .theme--matcha,
+  .theme--terracotta,
+  .theme--berry,
+  .theme--ocean {
+    --m3-dock-bg: var(--m3-surface-container-low);
+    --m3-header-bg: var(--m3-surface);
+    --cs-glass-fill: var(--m3-surface-container-low);
+    --cs-glass-fill-strong: var(--m3-surface);
+    --cs-glass-highlight: none;
+    --cs-glass-blur: none;
+  }
+}
+
+/* Soft tonal ambient wash derived dynamically from the active theme */
+.page-shell {
+  position: relative;
+  z-index: 0;
+  background: var(--m3-surface);
+  color: var(--m3-on-surface);
+  transition: background-color var(--m3-dur-spatial) var(--m3-spring-effects), color var(--m3-dur-fast) var(--m3-spring-effects);
+}
+
+.page-shell::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(110% 48% at 10% 0%, var(--m3-wash-a), transparent 62%),
+    radial-gradient(85% 42% at 96% 100%, var(--m3-wash-b), transparent 60%);
+}

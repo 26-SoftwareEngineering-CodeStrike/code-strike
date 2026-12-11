@@ -1,0 +1,179 @@
+check      : The Planner after the fix, in a browser against the rebuilt H5
+command    : node .tools/repro-planner-production.mjs --cdp http://127.0.0.1:9331 --h5 http://127.0.0.1:4185 --shots .tools/repro-shots-after --username <test student> --password <redacted>
+branch     : fix/19-planner-production
+sha        : 823fc26fa37763ef2d384e88ad6b69a0af350fd8
+executed   : 2026-11-29T14:50:47Z
+note       : the H5 bundle is the local build (VITE_USE_MOCK=false, VITE_API_BASE_URL=http://127.0.0.1:8000/api/v1) served on 127.0.0.1:4185, against the local FastAPI and MySQL 8.4
+--- output ---
+=== 1. Open the deployed H5 and sign in ===
+   screenshot: 01-login.png
+   login inputs: [{"cls":"uni-input-input","placeholder":null,"type":"text"},{"cls":"uni-input-input","placeholder":null,"type":"password"}]
+   screenshot: 02-login-filled.png
+   after login url: #/pages/profile/index
+=== 2. Open the Planner ===
+   screenshot: 03-planner.png
+   planner screen:
+     | CS
+     | Private schedule
+     | Planner
+     | Your day, at a glance
+     | Courses, plans and to-dos stay private to your account.
+     | Private
+     | Day
+     | Week
+     | ‹
+     | 2026-11-29
+     | ›
+     | 08:00
+     | Course
+     | ProductionReproCourse
+     | 2026-11-29 · until 09:40
+     | + Course
+     | + Timed plan
+     | + To-do
+     | Competitions
+     | Teams
+     | Planner
+     | Me
+=== 3. Open the Add Course page from the planner date ===
+   screenshot: 04-course-page.png
+   course page inputs: [{"cls":"uni-input-input","value":"","placeholder":null},{"cls":"uni-input-input","value":"12","placeholder":null},{"cls":"uni-input-input","value":"","placeholder":null}]
+   course page pickers: ["Sunday","Period 1 · 08:00:00","Period 2 · 09:40:00","4 weeks"]
+   course page labels: ["‹","Planner","Add course","Add a repeating course","Set the first week, meeting day and period range.","Course name","Start week (semester week)","Semester week 12 · semester started 2026-09-07 · you are adding it for 2026-11-29","Weekday","Start period","End period","Classroom · Optional","Weekly repeat","4 weekly occurrence(s), including the selected start week"]
+=== 4. Open the Start period picker and list the offered periods ===
+   period picker detail: [
+ {
+  "index": 0,
+  "text": "Sunday",
+  "items": [
+   "",
+   "取消",
+   "完成",
+   "Monday",
+   "Tuesday",
+   "Wednesday",
+   "Thursday",
+   "Friday",
+   "Saturday",
+   "Sunday",
+   "",
+   "Sunday"
+  ]
+ },
+ {
+  "index": 1,
+  "text": "Period 1 · 08:00:00",
+  "items": [
+   "",
+   "取消",
+   "完成",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "",
+   "Period 1 · 08:00:00"
+  ]
+ },
+ {
+  "index": 2,
+  "text": "Period 2 · 09:40:00",
+  "items": [
+   "",
+   "取消",
+   "完成",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "",
+   "Period 2 · 09:40:00"
+  ]
+ },
+ {
+  "index": 3,
+  "text": "4 weeks",
+  "items": [
+   "",
+   "取消",
+   "完成",
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "",
+   "4 weeks"
+  ]
+ }
+]
+=== 5. Save a course with the default values ===
+   screenshot: 05-course-filled.png
+   screenshot: 06-course-saved.png
+   save feedback: ["Created 0 occurrence(s); skipped 4 duplicate occurrence(s)."]
+=== 5b. What week / weekday / period were actually sent? ===
+   create requests seen by the browser: []
+=== 6. Back on the planner for today — is the course there? ===
+   planner entries for today: ["08:00 | Course | ProductionReproCourse | 2026-11-29 · until 09:40"]
+   screenshot: 07-planner-today.png
+=== 7. Which week does the planner show, and what week did the course land in? ===
+   planner requests: [
+ {
+  "url": "http://127.0.0.1:8000/api/v1/planner/day?date=2026-11-29&page=1&pageSize=100",
+  "status": 200
+ },
+ {
+  "url": "http://127.0.0.1:8000/api/v1/planner/day?date=2026-11-29&page=1&pageSize=100",
+  "status": 200
+ },
+ {
+  "url": "http://127.0.0.1:8000/api/v1/planner/timetable?date=2026-11-29",
+  "status": 200
+ },
+ {
+  "url": "http://127.0.0.1:8000/api/v1/planner/timetable?date=2026-11-29",
+  "status": 200
+ },
+ {
+  "url": "http://127.0.0.1:8000/api/v1/planner/items",
+  "status": 200
+ },
+ {
+  "url": "http://127.0.0.1:8000/api/v1/planner/items",
+  "status": 201
+ },
+ {
+  "url": "http://127.0.0.1:8000/api/v1/planner/day?date=2026-11-29&page=1&pageSize=100",
+  "status": 200
+ }
+]
+=== 8. Console and network errors ===
+   console: [
+ {
+  "type": "warning",
+  "text": "[vue-router]: importing from 'vue-router/dist/vue-router.esm-bundler.js' is deprecated. Use 'vue-router' directly."
+ }
+]
+   failed requests: []
+=== 9. Select a period the backend does not have (9) and save ===
+   screenshot: 08-period-picker-open.png
+   visible picker items: null
+   period 9 is NOT offered by the picker any more (the fix).
+--- end of output ---
+exit code  : 0
+result     : PASS

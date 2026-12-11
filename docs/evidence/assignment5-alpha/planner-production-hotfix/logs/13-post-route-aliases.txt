@@ -1,0 +1,56 @@
+check      : The POST compatibility routes compared with the PATCH routes they mirror
+command    : bash scripts/run-with-server-env.sh ./.venv/Scripts/python.exe scripts/verify-planner-route-aliases.py
+branch     : fix/19-planner-production
+sha        : 3d336a038bdc19632b64070aca8d96fd1b027808
+executed   : 2026-11-29T15:11:23Z
+--- output ---
+POST compatibility routes against the PATCH routes they mirror
+======================================================================
+PASS  PATCH /api/v1/planner/items/{item_id}
+      POST POST /api/v1/planner/items/{item_id}/update
+      parameters     identical: True
+      request body   identical: True
+      security       identical: True
+      responses      identical: True
+PASS  PATCH /api/v1/profiles/me
+      POST POST /api/v1/profiles/me/update
+      parameters     identical: True
+      request body   identical: True
+      security       identical: True
+      responses      identical: True
+PASS  PATCH /api/v1/posts/{post_id}
+      POST POST /api/v1/posts/{post_id}/update
+      parameters     identical: True
+      request body   identical: True
+      security       identical: True
+      responses      identical: True
+PASS  PATCH /api/v1/comments/{comment_id}
+      POST POST /api/v1/comments/{comment_id}/update
+      parameters     identical: True
+      request body   identical: True
+      security       identical: True
+      responses      identical: True
+PASS  PATCH /api/v1/competition-submissions/{submission_id}
+      POST POST /api/v1/competition-submissions/{submission_id}/update
+      parameters     identical: True
+      request body   identical: True
+      security       identical: True
+      responses      identical: True
+PASS  PATCH /api/v1/notifications/{notification_id}
+      POST POST /api/v1/notifications/{notification_id}/update
+      parameters     identical: True
+      request body   identical: True
+      security       identical: True
+      responses      identical: True
+
+the timetable endpoint
+======================================================================
+  parameters : [{"name": "date", "in": "query", "required": false, "schema": {"anyOf": [{"type": "string", "format": "date"}, {"type": "null"}], "title": "Date"}}]
+  security   : [{"HTTPBearer": []}]
+  responses  : ['200', '422']
+  fields     : ['date', 'periods', 'semesterStartDate', 'startWeek', 'weekOneMonday', 'weekday']
+
+RESULT: PASS (0 difference(s))
+--- end of output ---
+exit code  : 0
+result     : PASS

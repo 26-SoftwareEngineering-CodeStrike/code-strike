@@ -1,0 +1,171 @@
+.cm-page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 16px 128px;
+  padding-bottom: calc(128px + constant(safe-area-inset-bottom));
+  padding-bottom: calc(128px + env(safe-area-inset-bottom));
+}
+.cm-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.cm-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 20px;
+  background: var(--m3-surface-container-low);
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: var(--m3-radius-lg);
+  box-shadow: var(--m3-shadow-soft);
+  transition: transform var(--m3-dur-spatial) var(--m3-spring-spatial), background-color var(--m3-dur-fast) var(--m3-spring-effects), border-color var(--m3-dur-fast) var(--m3-spring-effects);
+}
+.cm-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cm-heading {
+  color: var(--m3-on-surface);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.cm-meta {
+  color: var(--m3-on-surface-variant);
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.cm-body {
+  color: var(--m3-on-surface-soft);
+  font-size: 15px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.cm-primary,
+.cm-action,
+.cm-danger {
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 18px;
+  border-radius: var(--m3-radius-full);
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 700;
+  transition: transform var(--m3-dur-spatial) var(--m3-spring-spatial), border-radius var(--m3-dur-spatial) var(--m3-spring-spatial), background-color var(--m3-dur-fast) var(--m3-spring-effects);
+}
+.cm-primary:active,
+.cm-action:active,
+.cm-danger:active {
+  border-radius: var(--m3-radius-md);
+}
+.cm-primary {
+  color: var(--m3-on-primary);
+  background: var(--m3-primary);
+}
+.cm-action {
+  color: var(--m3-on-primary-container);
+  background: var(--m3-primary-container);
+}
+.cm-danger {
+  color: var(--m3-on-danger-container);
+  background: var(--m3-danger-container);
+}
+.cm-active {
+  color: var(--m3-on-primary);
+  background: var(--m3-primary);
+  border-radius: var(--m3-radius-md);
+}
+.cm-label {
+  display: block;
+  color: var(--m3-on-surface-soft);
+  font-size: 14px;
+  font-weight: 700;
+}
+.cm-input,
+.cm-textarea {
+  width: 100%;
+  margin-top: 6px;
+  padding: 12px 14px;
+  color: var(--m3-on-surface);
+  background: var(--m3-surface-container);
+  border: 1.5px solid transparent;
+  border-radius: var(--m3-radius-md);
+  font-size: 15px;
+  font-weight: 400;
+  transition: border-color var(--m3-dur-fast) var(--m3-spring-effects), background-color var(--m3-dur-fast) var(--m3-spring-effects), box-shadow var(--m3-dur-fast) var(--m3-spring-effects);
+}
+.cm-input:focus,
+.cm-textarea:focus {
+  background: var(--m3-surface-container-lowest);
+  border-color: var(--m3-primary);
+  box-shadow: 0 0 0 3px var(--m3-focus-ring);
+}
+.cm-input {
+  height: 48px;
+}
+.cm-textarea {
+  height: 116px;
+}
+.cm-error,
+.cm-success {
+  display: block;
+  padding: 12px 14px;
+  border-radius: var(--m3-radius-md);
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  font-weight: 600;
+}
+.cm-error {
+  color: var(--m3-on-danger-container);
+  background: var(--m3-danger-container);
+}
+.cm-success {
+  color: var(--m3-on-success-container);
+  background: var(--m3-success-container);
+}
+.cm-preview {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  height: 180px;
+  background: var(--m3-surface-container);
+  border-radius: var(--m3-radius-md);
+}
+.cm-image-button {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+}
+.cm-post-link {
+  width: 100%;
+  margin: 0;
+  text-align: left;
+  line-height: 1.45;
+}
+.cm-excerpt {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+.cm-reply {
+  padding-left: 14px;
+  border-left: 3px solid var(--m3-primary-border);
+}
+@media (min-width: 680px) {
+  .cm-page {
+    padding-top: 28px;
+  }
+}

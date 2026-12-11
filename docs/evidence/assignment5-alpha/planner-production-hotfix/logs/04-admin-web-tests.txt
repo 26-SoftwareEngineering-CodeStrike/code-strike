@@ -1,0 +1,161 @@
+check      : The administration console unit tests
+command    : bash -c cd '/d/Project/VSCode/code-strike' && pnpm --filter @codestrike/admin-web test
+branch     : fix/19-planner-production
+sha        : 823fc26fa37763ef2d384e88ad6b69a0af350fd8
+executed   : 2026-11-29T14:40:43Z
+--- output ---
+$ node --experimental-strip-types --experimental-loader ../../scripts/ts-extension-loader.mjs --test tests/*.test.mjs
+TAP version 13
+# (node:22516) ExperimentalWarning: `--experimental-loader` may be removed in the future; instead use `register()`:
+# --import 'data:text/javascript,import { register } from "node:module"; import { pathToFileURL } from "node:url"; register("../../scripts/ts-extension-loader.mjs", pathToFileURL("./"));'
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: sign-in accepts the backend Admin identity and server logout revokes the same token
+ok 1 - sign-in accepts the backend Admin identity and server logout revokes the same token
+  ---
+  duration_ms: 2.3112
+  type: 'test'
+  ...
+# Subtest: a valid student login is revoked and never persisted as an admin session
+ok 2 - a valid student login is revoked and never persisted as an admin session
+  ---
+  duration_ms: 0.5635
+  type: 'test'
+  ...
+# Subtest: restoration verifies the stored token at /auth/me and invalidates a demoted user
+ok 3 - restoration verifies the stored token at /auth/me and invalidates a demoted user
+  ---
+  duration_ms: 0.2447
+  type: 'test'
+  ...
+# Subtest: a protected 401 or 403 ends the current session, and a transient failure can be retried
+ok 4 - a protected 401 or 403 ends the current session, and a transient failure can be retried
+  ---
+  duration_ms: 0.3148
+  type: 'test'
+  ...
+# Subtest: a delayed response for an older token cannot evict a newer session
+ok 5 - a delayed response for an older token cannot evict a newer session
+  ---
+  duration_ms: 0.2244
+  type: 'test'
+  ...
+# Subtest: protected post images retain their binary bytes for moderation preview
+ok 6 - protected post images retain their binary bytes for moderation preview
+  ---
+  duration_ms: 17.0365
+  type: 'test'
+  ...
+# Subtest: logout clears the local identity even if revocation fails
+ok 7 - logout clears the local identity even if revocation fails
+  ---
+  duration_ms: 0.2244
+  type: 'test'
+  ...
+# Subtest: catalog management searches private and public records and writes only supplied fields
+ok 8 - catalog management searches private and public records and writes only supplied fields
+  ---
+  duration_ms: 0.3279
+  type: 'test'
+  ...
+# Subtest: approved content and recruitment remain discoverable by status with fresh clients
+ok 9 - approved content and recruitment remain discoverable by status with fresh clients
+  ---
+  duration_ms: 0.5052
+  type: 'test'
+  ...
+# Subtest: submission browsing finds later mixed-queue pages and resumes without duplicates
+ok 10 - submission browsing finds later mixed-queue pages and resumes without duplicates
+  ---
+  duration_ms: 0.3681
+  type: 'test'
+  ...
+# Subtest: post/comment/submission decisions use revision ids and the content action schema
+ok 11 - post/comment/submission decisions use revision ids and the content action schema
+  ---
+  duration_ms: 1.325
+  type: 'test'
+  ...
+# Subtest: recruitment decisions use their own wire values and removal targets the team
+ok 12 - recruitment decisions use their own wire values and removal targets the team
+  ---
+  duration_ms: 0.4624
+  type: 'test'
+  ...
+# Subtest: removed, withdrawn and processed revisions expose only permitted actions
+ok 13 - removed, withdrawn and processed revisions expose only permitted actions
+  ---
+  duration_ms: 0.6812
+  type: 'test'
+  ...
+# (node:31476) ExperimentalWarning: `--experimental-loader` may be removed in the future; instead use `register()`:
+# --import 'data:text/javascript,import { register } from "node:module"; import { pathToFileURL } from "node:url"; register("../../scripts/ts-extension-loader.mjs", pathToFileURL("./"));'
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the fetch adapter sends the bearer token, the JSON body and the configured headers
+ok 14 - the fetch adapter sends the bearer token, the JSON body and the configured headers
+  ---
+  duration_ms: 16.9031
+  type: 'test'
+  ...
+# Subtest: no Authorization header is sent when the admin has no session
+ok 15 - no Authorization header is sent when the admin has no session
+  ---
+  duration_ms: 0.3606
+  type: 'test'
+  ...
+# Subtest: a backend error envelope is mapped onto the ApiError
+ok 16 - a backend error envelope is mapped onto the ApiError
+  ---
+  duration_ms: 0.7288
+  type: 'test'
+  ...
+# Subtest: an unreachable service becomes a network error
+ok 17 - an unreachable service becomes a network error
+  ---
+  duration_ms: 0.3782
+  type: 'test'
+  ...
+# Subtest: the admin dashboard is served by the mock transport in mock mode
+ok 18 - the admin dashboard is served by the mock transport in mock mode
+  ---
+  duration_ms: 0.4534
+  type: 'test'
+  ...
+# Subtest: the admin dashboard requires a token and adapts the backend DTO in API mode
+ok 19 - the admin dashboard requires a token and adapts the backend DTO in API mode
+  ---
+  duration_ms: 0.3743
+  type: 'test'
+  ...
+# Subtest: the admin dashboard is refused locally when no session exists
+ok 20 - the admin dashboard is refused locally when no session exists
+  ---
+  duration_ms: 0.2515
+  type: 'test'
+  ...
+# Subtest: the Element Plus feedback names the failure and keeps the backend message
+ok 21 - the Element Plus feedback names the failure and keeps the backend message
+  ---
+  duration_ms: 0.1404
+  type: 'test'
+  ...
+# (node:16968) ExperimentalWarning: `--experimental-loader` may be removed in the future; instead use `register()`:
+# --import 'data:text/javascript,import { register } from "node:module"; import { pathToFileURL } from "node:url"; register("../../scripts/ts-extension-loader.mjs", pathToFileURL("./"));'
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: return from login preserves moderation filters and accepts only local admin screens
+ok 22 - return from login preserves moderation filters and accepts only local admin screens
+  ---
+  duration_ms: 0.729
+  type: 'test'
+  ...
+1..22
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 278.2246
+--- end of output ---
+exit code  : 0
+result     : PASS

@@ -1,0 +1,31 @@
+check      : The HTTP methods the WeChat mini program runtime accepts, measured in the developer tools simulator
+command    : node scripts/verify-wechat-method-support.mjs --wait 45
+branch     : fix/19-planner-production
+sha        : 823fc26fa37763ef2d384e88ad6b69a0af350fd8
+executed   : 2026-11-29T14:47:28Z
+--- output ---
+probe receiver listening on 10.133.51.174:8099
+probe injected into D:\Project\VSCode\code-strike\apps\student-app\dist\build\mp-weixin\app.js
+urlCheck disabled in project.config.json
+urlCheck disabled in project.private.config.json
+- initialize
+
+(node:18972) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+(Use `微信开发者工具 --trace-deprecation ...` to show where the warning was created)
+✔ IDE server has started, listening on http://127.0.0.1:50173
+- preparing
+✔ open
+waiting 45s for the simulator to run the probe
+
+mini program method probe
+============================================================
+PATCH    accepted   POST /report?PATCH-ok {"method":"PATCH","statusCode":200}
+POST     accepted   POST /report?POST-ok {"method":"POST","statusCode":200}
+PUT      accepted   POST /report?PUT-ok {"method":"PUT","statusCode":200}
+DELETE   accepted   POST /report?DELETE-ok {"method":"DELETE","statusCode":200}
+GET      accepted   POST /report?GET-ok {"method":"GET","statusCode":200}
+
+The probe package was restored to its built state.
+--- end of output ---
+exit code  : 0
+result     : PASS

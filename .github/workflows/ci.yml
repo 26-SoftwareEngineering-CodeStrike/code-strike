@@ -1,0 +1,298 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - sprint/alpha
+      - sprint/beta
+  pull_request:
+    branches:
+      - sprint/alpha
+      - sprint/beta
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend - type-check, unit tests, builds, WeChat audits
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          # Omitted on purpose: the root package.json pins packageManager to
+          # pnpm@11.24.0, and action-setup fails when both a version input and a
+          # packageManager field are present.
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Type-check
+        run: pnpm type-check
+
+      - name: Student unit tests
+        run: pnpm --filter @codestrike/student-app test:mock
+
+      - name: Admin unit tests
+        run: pnpm --filter @codestrike/admin-web test
+
+      - name: Build student H5
+        run: pnpm build:student:h5
+
+      - name: Build student WeChat mini program
+        run: pnpm build:student:mp-weixin
+
+      - name: Build admin web
+        run: pnpm build:admin
+
+      - name: Verify the admin bundle budget
+        run: node scripts/verify-admin-bundle-size.mjs
+
+      - name: Audit the built WeChat package
+        run: node scripts/verify-t9-weixin-build.mjs
+
+      - name: Audit WeChat static method compatibility
+        run: node scripts/verify-t9-weixin-compatibility.mjs
+
+  backend:
+    name: Backend - ruff, alembic and pytest on real MySQL 8.4
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          # Ephemeral per-run credential for this throwaway container. It is not a
+          # secret and grants nothing outside this job's own database server.
+          MYSQL_ROOT_PASSWORD: ci-ephemeral-${{ github.run_id }}
+          MYSQL_ROOT_HOST: '%'
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    env:
+      # The fixtures create and drop a random codestrike_it_<hex> database per test,
+      # so the account needs global CREATE/DROP DATABASE, not a single schema grant.
+      TEST_MYSQL_URL: mysql+pymysql://root:ci-ephemeral-${{ github.run_id }}@127.0.0.1:3306/mysql
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install backend dependencies
+        working-directory: apps/server
+        run: |
+          python -m pip install --upgrade pip
+          # requirements.txt pins every version but carries a regional PyPI mirror in an
+          # --index-url option line, and pip applies a file-level --index-url in preference
+          # to the command line. The mirror line is stripped into a throwaway file so the
+          # unchanged pins install from PyPI on a GitHub-hosted runner.
+          grep -v '^[[:space:]]*--index-url' requirements.txt > "$RUNNER_TEMP/requirements-ci.txt"
+          python -m pip install -r "$RUNNER_TEMP/requirements-ci.txt"
+
+      - name: Install Ruff
+        run: python -m pip install ruff==0.12.0
+
+      - name: Ruff lint
+        run: ruff check apps/server
+
+      - name: Guard against a silent SQLite fallback
+        run: |
+          if [ -z "${TEST_MYSQL_URL:-}" ]; then
+            echo "TEST_MYSQL_URL is unset; the suite would fall back to SQLite." >&2
+            exit 1
+          fi
+          echo "TEST_MYSQL_URL is set; the suite will run against real MySQL."
+
+      - name: Wait for MySQL and print the real server version
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import time
+
+          import pymysql
+          from sqlalchemy.engine import make_url
+
+          url = make_url(os.environ["TEST_MYSQL_URL"])
+          last_error = None
+          for _ in range(60):
+              try:
+                  connection = pymysql.connect(
+                      host=url.host, port=url.port, user=url.username, password=url.password
+                  )
+                  with connection.cursor() as cursor:
+                      cursor.execute("SELECT VERSION()")
+                      version = cursor.fetchone()[0]
+                  connection.close()
+                  print(f"MySQL is ready. SELECT VERSION() -> {version}")
+                  if not version.startswith("8.4."):
+                      print(f"FAIL: expected MySQL 8.4.x, got {version}")
+                      sys.exit(1)
+                  sys.exit(0)
+              except Exception as error:  # noqa: BLE001 - retried until the server accepts connections
+                  last_error = error
+                  time.sleep(2)
+          print(f"FAIL: MySQL never became ready: {last_error}")
+          sys.exit(1)
+          PY
+
+      - name: Verify Alembic migrations reach head on an isolated database
+        working-directory: apps/server
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          from pathlib import Path
+          from uuid import uuid4
+
+          from alembic import command
+          from alembic.config import Config
+          from sqlalchemy import create_engine, text
+          from sqlalchemy.engine import make_url
+
+          from app.core.config import get_settings
+          from app.db.base import Base
+          from app.db import models  # noqa: F401 - registers the ORM metadata under test
+
+          database = "codestrike_ci_migration_" + uuid4().hex
+          root_url = make_url(os.environ["TEST_MYSQL_URL"])
+          control = create_engine(root_url.set(database=None))
+          with control.begin() as connection:
+              connection.execute(
+                  text(f"CREATE DATABASE `{database}` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci")
+              )
+
+          try:
+              os.environ["DATABASE_URL"] = root_url.set(database=database).render_as_string(
+                  hide_password=False
+              )
+              get_settings.cache_clear()
+              expected = set(Base.metadata.tables)
+              command.upgrade(Config(str(Path("alembic.ini"))), "head")
+
+              engine = create_engine(os.environ["DATABASE_URL"])
+              with engine.connect() as connection:
+                  actual = {row[0] for row in connection.execute(text("SHOW TABLES"))}
+                  head = connection.scalar(text("SELECT version_num FROM alembic_version"))
+              engine.dispose()
+
+              missing = sorted(expected - actual)
+              print(f"alembic head       : {head}")
+              print(f"registered tables  : {len(expected)}")
+              print(f"created tables     : {len(actual)}")
+              print(f"missing tables     : {missing or 'NONE'}")
+              if missing:
+                  print("FAIL: the migration did not create every registered table")
+                  sys.exit(1)
+              print("RESULT: PASS")
+          finally:
+              get_settings.cache_clear()
+              with control.begin() as connection:
+                  connection.execute(text(f"DROP DATABASE `{database}`"))
+              control.dispose()
+          PY
+
+      - name: Verify planner POST/PATCH route aliases
+        run: python scripts/verify-planner-route-aliases.py
+
+      - name: Run the full backend suite against real MySQL (non-parallel)
+        working-directory: apps/server
+        run: python -m pytest tests -v -rs -rP --junitxml=pytest-report.xml
+
+      - name: Verify the suite really ran on MySQL with zero skips
+        working-directory: apps/server
+        run: |
+          python - <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+
+          root = ET.parse("pytest-report.xml").getroot()
+          # pytest writes <testsuites> as the document root and puts the counts on the
+          # child <testsuite> elements, so the root itself carries no test attributes.
+          suites = [root] if root.tag == "testsuite" else root.findall("testsuite")
+          if not suites:
+              print("FAIL: the JUnit report contains no testsuite element")
+              sys.exit(1)
+
+          tests = sum(int(suite.get("tests", 0)) for suite in suites)
+          skipped = sum(int(suite.get("skipped", 0)) for suite in suites)
+          failures = sum(int(suite.get("failures", 0)) for suite in suites)
+          errors = sum(int(suite.get("errors", 0)) for suite in suites)
+          print(f"collected={tests} failures={failures} errors={errors} skipped={skipped}")
+
+          # The verified Day 3 suite collects 167 backend tests against MySQL 8.4. This
+          # floor catches a suite that silently shrinks -- a deleted test file, or a
+          # collection error that drops a module -- which the zero-failure checks below
+          # cannot see, because a test that never ran is not a failure. Raise it
+          # deliberately when the suite grows so the floor keeps tracking reality.
+          MINIMUM_TESTS = 167
+
+          problems = []
+          if tests < MINIMUM_TESTS:
+              problems.append(f"expected at least {MINIMUM_TESTS} tests, got {tests}")
+          if skipped:
+              problems.append(f"{skipped} test(s) were skipped")
+          if failures:
+              problems.append(f"{failures} test(s) failed")
+          if errors:
+              problems.append(f"{errors} test(s) errored")
+          for problem in problems:
+              print(f"FAIL: {problem}")
+          sys.exit(1 if problems else 0)
+          PY
+
+      - name: Verify the live OpenAPI contract against an isolated API instance
+        run: |
+          python -m uvicorn app.main:app --app-dir apps/server --host 127.0.0.1 --port 8000 \
+            > "$RUNNER_TEMP/api.log" 2>&1 &
+          API_PID=$!
+          cleanup() {
+            kill "$API_PID" 2>/dev/null || true
+            wait "$API_PID" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          ready=0
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/api/v1/openapi.json > /dev/null 2>&1; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" -ne 1 ]; then
+            echo "FAIL: the API never served /api/v1/openapi.json" >&2
+            cat "$RUNNER_TEMP/api.log" >&2
+            exit 1
+          fi
+
+          node scripts/verify-t2-openapi-contracts.mjs

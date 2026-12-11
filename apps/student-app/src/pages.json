@@ -1,12 +1,136 @@
 {
-  "pages": [{
-    "path": "pages/index/index",
-    "style": { "navigationBarTitleText": "CodeStrike" }
-  }],
+  "pages": [
+    {
+      "path": "pages/index/index",
+      "style": {
+        "navigationBarTitleText": "Competition Hub",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/competition/detail",
+      "style": {
+        "navigationBarTitleText": "Competition Community",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/community/post",
+      "style": { "navigationBarTitleText": "Discussion post", "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/community/editor",
+      "style": { "navigationBarTitleText": "Write a post", "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/community/submissions",
+      "style": { "navigationBarTitleText": "Competition submissions", "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/recruitment/detail",
+      "style": {
+        "navigationBarTitleText": "Recruitment Detail",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/teams/create",
+      "style": {
+        "navigationBarTitleText": "Create Team",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/teams/index",
+      "style": {
+        "navigationBarTitleText": "My Teams",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/teams/recruitment",
+      "style": {
+        "navigationBarTitleText": "Recruitment Management",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/teams/operations",
+      "style": {
+        "navigationBarTitleText": "Team Operations",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/applications/history",
+      "style": {
+        "navigationBarTitleText": "My Applications",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/captain/review",
+      "style": {
+        "navigationBarTitleText": "Captain Review",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/prototype/recruitment-review",
+      "style": {
+        "navigationBarTitleText": "Design Review",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/planner/index",
+      "style": { "navigationBarTitleText": "Planner", "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/planner/course",
+      "style": { "navigationBarTitleText": "Manual Course", "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/planner/item",
+      "style": { "navigationBarTitleText": "Plan or To-do", "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/planner/occurrence",
+      "style": { "navigationBarTitleText": "Occurrence", "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/auth/login",
+      "style": { "navigationBarTitleText": "Sign in", "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/auth/register",
+      "style": { "navigationBarTitleText": "Create account", "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/auth/recover",
+      "style": { "navigationBarTitleText": "Forgot password", "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/profile/index",
+      "style": { "navigationBarTitleText": "My profile", "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/profile/security",
+      "style": { "navigationBarTitleText": "Account security", "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/profile/activity",
+      "style": { "navigationBarTitleText": "Favorites & posts", "navigationStyle": "custom" }
+    },
+    {
+      "path": "pages/notifications/index",
+      "style": { "navigationBarTitleText": "Notifications", "navigationStyle": "custom" }
+    }
+  ],
   "globalStyle": {
     "navigationBarTextStyle": "black",
     "navigationBarTitleText": "CodeStrike",
-    "navigationBarBackgroundColor": "#F7F9FC",
-    "backgroundColor": "#F7F9FC"
+    "navigationBarBackgroundColor": "#0A1830",
+    "backgroundColor": "#F2F5F8"
   }
 }
