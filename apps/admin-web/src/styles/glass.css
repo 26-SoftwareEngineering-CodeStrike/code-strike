@@ -1,0 +1,63 @@
+/* iOS-style translucent surfaces for the admin console.
+   Imported after element-plus/dist/index.css so these rules win without
+   !important. The Element Plus retheme and the design tokens stay in
+   style.css — this file only adds the translucent layer. Dense surfaces
+   (tables, form fields, revision panels, metric cards, the login card) stay
+   opaque on purpose: glass everywhere fails for a data console.
+   This is a web approximation of Apple's Liquid Glass, not the platform API. */
+
+html:root {
+  --admin-glass-fill: rgba(255, 255, 255, .72);
+  --admin-glass-fill-strong: rgba(255, 255, 255, .86);
+  --admin-glass-dark: rgba(13, 28, 61, .82);
+  --admin-glass-border: rgba(255, 255, 255, .6);
+  --admin-glass-border-dark: rgba(255, 255, 255, .14);
+  --admin-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, .65);
+  --admin-glass-shadow: 0 10px 30px rgba(30, 56, 92, .10);
+  --admin-glass-blur: blur(18px) saturate(140%);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  html:root {
+    --admin-glass-fill: #ffffff;
+    --admin-glass-fill-strong: #ffffff;
+    --admin-glass-dark: #0d1c3d;
+    --admin-glass-border: #e4e7ec;
+    --admin-glass-border-dark: #1b315f;
+    --admin-glass-highlight: none;
+    --admin-glass-shadow: none;
+    --admin-glass-blur: none;
+  }
+}
+
+/* Ambient wash so the glass has something to refract. */
+body {
+  background:
+    radial-gradient(120% 60% at 6% 0%, rgba(37, 99, 235, .08), transparent 60%),
+    radial-gradient(90% 50% at 100% 100%, rgba(201, 244, 61, .12), transparent 60%),
+    var(--cs-canvas);
+  background-attachment: fixed;
+}
+
+.admin-shell__aside {
+  background: var(--admin-glass-dark);
+  border-right: 1px solid var(--admin-glass-border-dark);
+  -webkit-backdrop-filter: var(--admin-glass-blur);
+  backdrop-filter: var(--admin-glass-blur);
+}
+
+.topbar {
+  background: var(--admin-glass-fill);
+  border-bottom: 1px solid var(--admin-glass-border);
+  box-shadow: var(--admin-glass-highlight);
+  -webkit-backdrop-filter: var(--admin-glass-blur);
+  backdrop-filter: var(--admin-glass-blur);
+}
+
+.el-dialog {
+  background: var(--admin-glass-fill-strong);
+  border: 1px solid var(--admin-glass-border);
+  box-shadow: var(--admin-glass-highlight), 0 24px 60px rgba(13, 28, 61, .22);
+  -webkit-backdrop-filter: var(--admin-glass-blur);
+  backdrop-filter: var(--admin-glass-blur);
+}

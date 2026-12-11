@@ -6,9 +6,20 @@ CodeStrike should feel like a calm, credible mobile product for university stude
 
 ## Tokens
 
-The source of truth is `apps/student-app/src/uni.scss`. The palette uses `#F5F7FA` canvas, white surfaces, `#14213D` primary text, `#667085` secondary text, `#2563EB` primary actions, and `#C9F43D` sparingly for CodeStrike identity. Semantic success, warning, and danger colors use low-saturation backgrounds and remain paired with text labels.
+The source of truth is `apps/student-app/src/styles/tokens.css`, which declares the palette as CSS custom properties on both `page` (the only root selector WXSS reliably supports) and `:root`. `apps/student-app/src/uni.scss` is legacy and unreferenced. The palette uses `#F5F7FA` canvas, white surfaces, `#14213D` primary text, `#667085` secondary text, `#2563EB` primary actions, and `#C9F43D` sparingly for CodeStrike identity. Semantic success, warning, and danger colors use low-saturation backgrounds and remain paired with text labels.
 
-The product type scale is 12 px metadata, 13–14 px supporting text, 15–16 px body text, 18–20 px section headings, 22 px page-bar titles, and 26–28 px primary page goals. Sustained product copy should normally be at least 15 px. Use 4, 8, 12, 16, 20, 24, and 32 px spacing steps. Inner controls use 7–12 px radii, cards 14–18 px, and major surfaces at most 20 px. Shadows are reserved for the floating bottom navigation; ordinary cards use a border or background, not both decoration and elevation.
+The product type scale is 12 px metadata, 13–14 px supporting text, 15–16 px body text, 18–20 px section headings, 22 px page-bar titles, and 26–28 px primary page goals. Sustained product copy should normally be at least 15 px. Use 4, 8, 12, 16, 20, 24, and 32 px spacing steps. Inner controls use 7–12 px radii, cards 14–18 px, and major surfaces at most 20 px.
+
+## Translucent surfaces
+
+The floating layer and the card shells use an iOS-style translucent glass treatment; dense surfaces stay opaque. `apps/student-app/src/styles/glass.css` exposes the treatment as custom properties (`--cs-glass-fill`, `--cs-glass-border`, `--cs-glass-highlight`, `--cs-glass-shadow`, `--cs-glass-blur`) so every surface re-skins from one place.
+
+- **Glass**: the app bar, the floating bottom navigation, sheets and dialogs, and card shells that were plain white surfaces.
+- **Opaque**: inputs and textareas, timeline rows, tab items, status badges, tables, long body text, and every semantic notice, warning and error banner.
+
+A glass surface is a translucent fill plus a 1px light border, an inset top highlight and a soft shadow, with `backdrop-filter` layered on top. The translucent fill is the fallback: mp-weixin on Android ignores `backdrop-filter`, and `@supports` is not dependable in WXSS, so the blur is declared unconditionally and simply does nothing there. `prefers-reduced-transparency` replaces the fill, border, highlight, shadow and blur with opaque equivalents. This is a web approximation of Apple's Liquid Glass, not the platform API, and must not be described as the latter.
+
+An ambient wash sits behind the page so the glass has something to refract. It uses two flat, low-saturation tints derived from the brand palette, never an animated mesh or a purple gradient, and it is `pointer-events: none` behind content so hit-testing is unaffected. Do not apply `backdrop-filter` to `.page-shell` itself: it would create a containing block for the fixed bottom navigation.
 
 ## Navigation and actions
 

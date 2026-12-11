@@ -201,7 +201,7 @@ function backToLogin() {
 .intro__copy { margin-top: 6px; color: #667085; font-size: 15px; line-height: 1.5; }
 .notice { margin-top: 14px; padding: 13px 15px; color: #1e3a8a; background: #eef4ff; border: 1px solid #c7d7fe; border-radius: 14px; }
 .notice__copy { font-size: 13px; font-weight: 600; line-height: 1.5; }
-.form-card { margin-top: 14px; padding: 18px; background: #fff; border: 1px solid #dfe4ea; border-radius: 17px; }
+.form-card { margin-top: 14px; padding: 18px; background: var(--cs-glass-fill); border: 1px solid var(--cs-glass-border); border-radius: 17px; box-shadow: var(--cs-glass-highlight), var(--cs-glass-shadow); -webkit-backdrop-filter: var(--cs-glass-blur); backdrop-filter: var(--cs-glass-blur); }
 .form-heading { margin-bottom: 14px; color: #14213d; font-size: 18px; font-weight: 750; }
 .label { color: #475467; font-size: 14px; font-weight: 700; }
 .field { margin-top: 16px; }

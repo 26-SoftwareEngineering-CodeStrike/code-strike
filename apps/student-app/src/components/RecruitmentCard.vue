@@ -21,7 +21,7 @@ function availabilityTone(): 'positive' | 'warning' | 'danger' | 'neutral' { if 
 </template>
 
 <style scoped>
-.recruitment { width: 100%; min-height: 0; margin: 0; padding: 18px; text-align: left; background: #fff; border: 1px solid #dfe4ea; border-radius: 16px; }
+.recruitment { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; width: 100%; min-height: 0; margin: 0; padding: 18px; text-align: left; background: var(--cs-glass-fill); border: 1px solid var(--cs-glass-border); border-radius: 16px; box-shadow: var(--cs-glass-highlight), var(--cs-glass-shadow); -webkit-backdrop-filter: var(--cs-glass-blur); backdrop-filter: var(--cs-glass-blur); }
 .recruitment__rail { display: flex; align-items: center; justify-content: space-between; gap: 10px; }.recruitment__match { color: #667085; font-size: 13px; }
 .recruitment__name { display: block; margin-top: 13px; color: #14213d; font-size: 19px; font-weight: 750; }.recruitment__summary { display: block; margin-top: 7px; color: #667085; font-size: 15px; line-height: 1.5; }
 .recruitment__skills { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 13px; }.skill { padding: 4px 8px; color: #344054; background: #eef3f8; border-radius: 7px; font-size: 13px; font-weight: 650; }

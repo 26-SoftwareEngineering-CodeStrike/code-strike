@@ -44,7 +44,7 @@ const countdown = computed(() => {
 </template>
 
 <style scoped>
-.card { position: relative; display: flex; width: 100%; min-height: 0; margin: 0; padding: 0; overflow: hidden; text-align: left; background: #fff; border: 1px solid #dfe4ea; border-radius: 18px; }
+.card { position: relative; display: flex; align-items: stretch; justify-content: flex-start; width: 100%; min-height: 0; margin: 0; padding: 0; overflow: hidden; text-align: left; background: var(--cs-glass-fill); border: 1px solid var(--cs-glass-border); border-radius: 18px; box-shadow: var(--cs-glass-highlight), var(--cs-glass-shadow); -webkit-backdrop-filter: var(--cs-glass-blur); backdrop-filter: var(--cs-glass-blur); }
 .card__accent { width: 6px; flex: 0 0 auto; background: #2563eb; }
 .card__accent--amber { background: #d69e2e; }.card__accent--forest { background: #16856b; }
 .card__body { flex: 1; min-width: 0; padding: 18px; }

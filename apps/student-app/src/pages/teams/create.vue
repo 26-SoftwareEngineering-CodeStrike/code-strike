@@ -102,7 +102,7 @@ function openMyTeams() { uni.redirectTo({ url: '/pages/teams/index' }) }
 .intro__copy { margin-top: 6px; color: #667085; font-size: 15px; line-height: 1.5; }
 .notice { margin-top: 18px; padding: 14px 16px; color: #6f4a00; background: #fff8e7; border: 1px solid #f1dfae; border-radius: 14px; }
 .notice__title { font-size: 15px; font-weight: 750; }.notice__copy { margin-top: 3px; font-size: 14px; line-height: 1.45; }
-.form-card { margin-top: 14px; padding: 18px; background: #fff; border: 1px solid #dfe4ea; border-radius: 17px; }
+.form-card { margin-top: 14px; padding: 18px; background: var(--cs-glass-fill); border: 1px solid var(--cs-glass-border); border-radius: 17px; box-shadow: var(--cs-glass-highlight), var(--cs-glass-shadow); -webkit-backdrop-filter: var(--cs-glass-blur); backdrop-filter: var(--cs-glass-blur); }
 .form-heading { margin-bottom: 16px; color: #14213d; font-size: 20px; font-weight: 750; }.label { color: #475467; font-size: 14px; font-weight: 700; }.field { margin-top: 20px; }
 .picker-value,.input,.textarea { width: 100%; min-height: 46px; margin-top: 7px; padding: 12px 13px; color: #14213d; background: #f7f9fb; border: 1px solid #dfe4ea; border-radius: 11px; font-size: 15px; }
 .picker-value { display: flex; align-items: center; justify-content: space-between; }.textarea { height: 112px; line-height: 1.5; }.hint { margin-top: 6px; color: #667085; font-size: 13px; line-height: 1.4; }

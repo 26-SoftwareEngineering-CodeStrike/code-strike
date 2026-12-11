@@ -310,7 +310,7 @@ function openSubmissions() {
 .intro__title,.intro__copy,.form-heading,.label,.hint,.copy,.feedback__title,.feedback__copy,.notice__title,.notice__copy,.empty__title,.empty__copy { display: block; }
 .intro__title { color: #14213d; font-size: 26px; font-weight: 780; line-height: 1.2; }
 .intro__copy { margin-top: 6px; color: #667085; font-size: 15px; line-height: 1.5; }
-.identity { display: flex; align-items: center; gap: 12px; padding: 16px; background: #fff; border: 1px solid #dfe4ea; border-radius: 17px; }
+.identity { display: flex; align-items: center; gap: 12px; padding: 16px; background: var(--cs-glass-fill); border: 1px solid var(--cs-glass-border); border-radius: 17px; box-shadow: var(--cs-glass-highlight), var(--cs-glass-shadow); -webkit-backdrop-filter: var(--cs-glass-blur); backdrop-filter: var(--cs-glass-blur); }
 .identity__mark { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: 0 0 auto; color: #14213d; background: #c9f43d; border-radius: 13px; font-size: 13px; font-weight: 800; }
 .identity__copy { flex: 1; min-width: 0; }
 .identity__inbox { flex: 0 0 auto; min-height: 40px; margin: 0; padding: 0 12px; color: #1e56b3; background: #eef4ff; border-radius: 10px; font-size: 13px; font-weight: 700; }
@@ -319,7 +319,7 @@ function openSubmissions() {
 .notice { margin-top: 14px; padding: 14px 16px; color: #6f4a00; background: #fff8e7; border: 1px solid #f1dfae; border-radius: 14px; }
 .notice--ready { color: #075b49; background: #edf8f4; border-color: #cbe9df; }
 .notice__title { font-size: 15px; font-weight: 750; }.notice__copy { margin-top: 3px; font-size: 14px; line-height: 1.45; }
-.form-card { margin-top: 14px; padding: 18px; background: #fff; border: 1px solid #dfe4ea; border-radius: 17px; }
+.form-card { margin-top: 14px; padding: 18px; background: var(--cs-glass-fill); border: 1px solid var(--cs-glass-border); border-radius: 17px; box-shadow: var(--cs-glass-highlight), var(--cs-glass-shadow); -webkit-backdrop-filter: var(--cs-glass-blur); backdrop-filter: var(--cs-glass-blur); }
 .form-heading { margin-bottom: 12px; color: #14213d; font-size: 20px; font-weight: 750; }
 .copy { color: #667085; font-size: 14px; line-height: 1.5; }
 .label { color: #475467; font-size: 14px; font-weight: 700; }.field { margin-top: 20px; }
@@ -333,6 +333,7 @@ function openSubmissions() {
 .empty__title { color: #344054; font-size: 14px; font-weight: 700; }.empty__copy { margin-top: 3px; color: #667085; font-size: 13px; line-height: 1.45; }
 .actions { margin-top: 16px; }
 .primary { width: 100%; min-height: 48px; margin: 0; color: #fff; background: #2563eb; border-radius: 12px; font-size: 15px; font-weight: 700; }
+.form-card > .primary { margin-top: 16px; }
 .primary[disabled] { opacity: .55; }
 .secondary { width: 100%; min-height: 48px; margin: 10px 0 0; color: #344054; background: #fff; border: 1px solid #dfe4ea; border-radius: 12px; font-size: 15px; font-weight: 700; }
 .feedback { margin-top: 14px; padding: 15px; color: #8a3c34; background: #fff0ec; border: 1px solid #f1d1ca; border-radius: 14px; }

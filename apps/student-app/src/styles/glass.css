@@ -1,0 +1,62 @@
+/* iOS-style translucent surfaces.
+   Consumers read these custom properties, so one media query re-skins every
+   glass surface at once. The translucent fill is the fallback: mp-weixin on
+   Android ignores backdrop-filter and @supports is not dependable in WXSS, so
+   the blur is layered on unconditionally and simply does nothing there.
+   This is a web approximation of Apple's Liquid Glass, not the platform API. */
+page {
+  --cs-glass-fill: rgba(255, 255, 255, .72);
+  --cs-glass-fill-strong: rgba(255, 255, 255, .86);
+  --cs-glass-border: rgba(255, 255, 255, .6);
+  --cs-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, .65);
+  --cs-glass-shadow: 0 10px 30px rgba(20, 33, 61, .10);
+  --cs-glass-blur: blur(18px) saturate(140%);
+  --cs-glass-radius: 20px;
+}
+
+:root {
+  --cs-glass-fill: rgba(255, 255, 255, .72);
+  --cs-glass-fill-strong: rgba(255, 255, 255, .86);
+  --cs-glass-border: rgba(255, 255, 255, .6);
+  --cs-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, .65);
+  --cs-glass-shadow: 0 10px 30px rgba(20, 33, 61, .10);
+  --cs-glass-blur: blur(18px) saturate(140%);
+  --cs-glass-radius: 20px;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  page {
+    --cs-glass-fill: #ffffff;
+    --cs-glass-fill-strong: #ffffff;
+    --cs-glass-border: #dfe4ea;
+    --cs-glass-highlight: none;
+    --cs-glass-shadow: none;
+    --cs-glass-blur: none;
+  }
+  :root {
+    --cs-glass-fill: #ffffff;
+    --cs-glass-fill-strong: #ffffff;
+    --cs-glass-border: #dfe4ea;
+    --cs-glass-highlight: none;
+    --cs-glass-shadow: none;
+    --cs-glass-blur: none;
+  }
+}
+
+/* Ambient wash behind the page so glass has something to refract.
+   Two flat low-saturation tints, no mesh, no animation, and it sits below
+   content with pointer-events off so hit-testing is unaffected. */
+.page-shell { position: relative; z-index: 0; }
+.page-shell::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 60% at 8% 0%, rgba(37, 99, 235, .10), transparent 60%),
+    radial-gradient(90% 50% at 100% 100%, rgba(201, 244, 61, .14), transparent 60%);
+}

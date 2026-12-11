@@ -16,8 +16,8 @@ Use this skill for product-facing redesigns of the CodeStrike Vue 3 and uni-app 
 ## Design and implementation
 
 - Upgrade existing routes and components in place. Preserve API calls, Mock state transitions, navigation contracts, eligibility rules, planner calculations, and authorization semantics.
-- Reuse the tokens in `src/uni.scss` and the existing shared components. Add a component only when it represents a recurring interaction that existing components cannot express.
-- Favor a calm light canvas, white surfaces, deep navy text, restrained blue actions, and sparse lime emphasis. Avoid decorative gradients, glass effects, fake metrics, nested card stacks, excessive pills, and generic dashboard decoration.
+- Reuse the tokens in `src/styles/tokens.css` and the glass treatment in `src/styles/glass.css`, plus the existing shared components. Add a component only when it represents a recurring interaction that existing components cannot express.
+- Favor a calm light canvas, deep navy text, restrained blue actions, and sparse lime emphasis. Glass belongs on the floating layer and on card shells only; inputs, timeline rows, tabs, badges, tables, long body text and semantic banners stay opaque. Avoid decorative gradients, fake metrics, nested card stacks, excessive pills, and generic dashboard decoration.
 - Use a deliberate mobile type hierarchy: normally 15–16 CSS px body text, readable secondary text, and no unnecessary text below 12 px. Keep primary controls at least 44 px high.
 - Design loading, empty, error, success, disabled, focus/active, and destructive states with direct student-facing language.
 - Keep essential actions visible and leave clearance for the fixed bottom navigation.

@@ -165,7 +165,7 @@ function signIn() {
 
 <style scoped>
 .content { max-width: 620px; margin: 0 auto; padding: 20px 16px; padding-bottom: calc(128px + constant(safe-area-inset-bottom)); padding-bottom: calc(128px + env(safe-area-inset-bottom)); }
-.sub-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; background: #fff; border: 1px solid #dfe4ea; border-radius: 16px; }
+.sub-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; background: var(--cs-glass-fill); border: 1px solid var(--cs-glass-border); border-radius: 16px; box-shadow: var(--cs-glass-highlight), var(--cs-glass-shadow); -webkit-backdrop-filter: var(--cs-glass-blur); backdrop-filter: var(--cs-glass-blur); }
 .sub-banner__copy { flex: 1; min-width: 0; }
 .sub-banner__title { display: block; color: #14213d; font-size: 15px; font-weight: 750; }
 .sub-banner__desc { display: block; margin-top: 2px; color: #667085; font-size: 13px; line-height: 1.4; }
@@ -174,7 +174,7 @@ function signIn() {
 .tab { display: flex; align-items: center; justify-content: center; flex: 1; min-height: 44px; margin: 0; padding: 0 10px; color: #475467; background: transparent; border-radius: 10px; font-size: 14px; font-weight: 700; line-height: 1.2; }
 .tab::after { border: none; }
 .tab--active { color: #14213d; background: #fff; border: 1px solid #dfe4ea; }
-.post-card { margin-top: 12px; padding: 16px; background: #fff; border: 1px solid #dfe4ea; border-radius: 16px; }
+.post-card { margin-top: 12px; padding: 16px; background: var(--cs-glass-fill); border: 1px solid var(--cs-glass-border); border-radius: 16px; box-shadow: var(--cs-glass-highlight), var(--cs-glass-shadow); -webkit-backdrop-filter: var(--cs-glass-blur); backdrop-filter: var(--cs-glass-blur); }
 .post-card__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .comp-tag { max-width: 72%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 9px; color: #1e56b3; background: #eef4ff; border-radius: 8px; font-size: 12px; font-weight: 700; }
 .post-card__author { color: #667085; font-size: 12px; font-weight: 600; }
