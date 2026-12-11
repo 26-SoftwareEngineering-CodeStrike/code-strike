@@ -5,7 +5,8 @@ import type { PlannerOccurrence, PlannerViewMode, PrototypeActor } from '@codest
 import { createStudentApiClient } from '../../api/client'
 import { toStatePanel } from '../../api/error-presentation'
 import { consumePendingPlannerFocusDate, formatPlannerDeadline, formatPlannerTime, todayLocalIso } from '../../api/planner'
-import { t, tFeedback, tPlannerType } from '../../i18n/index'
+import { buildSignInUrl } from '../auth/login.vue'
+import { locale, t, tFeedback, tPlannerType } from '../../i18n/index'
 import CsBottomNav from '../../components/CsBottomNav.vue'
 import CsHeader from '../../components/CsHeader.vue'
 import PersonaSwitcher from '../../components/PersonaSwitcher.vue'
@@ -25,9 +26,40 @@ const errorTitle = ref('')
 const needsSignIn = ref(false)
 const feedback = ref('')
 const labOpen = ref(false)
-const rangeLabel = computed(() =>
-  mode.value === 'Day' ? selectedDate.value : t('planner.weekContaining', { date: selectedDate.value }),
-)
+const todayAnchor = computed(() => (personaAvailable ? '2026-10-27' : todayLocalIso()))
+const isTodaySelected = computed(() => selectedDate.value === todayAnchor.value)
+
+function weekdayShort(isoDate: string): string {
+  const parts = isoDate.split('-').map(Number)
+  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return ''
+  const dayIndex = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2])).getUTCDay()
+  const zh = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+  const en = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+  return locale.value === 'zh-CN' ? zh[dayIndex] : en[dayIndex]
+}
+
+const rangeLabel = computed(() => {
+  if (mode.value === 'Day') {
+    const wd = weekdayShort(selectedDate.value)
+    return wd ? `${selectedDate.value} · ${wd}` : selectedDate.value
+  }
+  return t('planner.weekContaining', { date: selectedDate.value })
+})
+
+const groupedWeekDays = computed(() => {
+  const map = new Map<string, PlannerOccurrence[]>()
+  for (const item of items.value) {
+    const list = map.get(item.actualDate) ?? []
+    list.push(item)
+    map.set(item.actualDate, list)
+  }
+  return Array.from(map.entries()).map(([date, rows]) => ({
+    date,
+    weekday: weekdayShort(date),
+    isToday: date === todayAnchor.value,
+    rows,
+  }))
+})
 
 /** The codes the backend uses when it cannot serve the request itself. */
 const SERVER_CODES = new Set([
@@ -131,8 +163,12 @@ function addDays(value: string, days: number) {
   date.setUTCDate(date.getUTCDate() + days)
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`
 }
+function jumpToToday() {
+  selectedDate.value = todayAnchor.value
+  void load()
+}
 function signIn() {
-  uni.navigateTo({ url: '/pages/auth/login' })
+  uni.navigateTo({ url: buildSignInUrl('/pages/planner/index') })
 }
 function openCourse() {
   uni.navigateTo({ url: `/pages/planner/course?date=${selectedDate.value}` })
@@ -153,7 +189,10 @@ function typeLabel(type: PlannerOccurrence['type']) {
 }
 function timeLabel(item: PlannerOccurrence) {
   if (item.startTime) return formatPlannerTime(item.startTime)
-  if (item.deadline) return t('planner.due', { date: formatPlannerDeadline(item.deadline) })
+  if (item.deadline) {
+    const shortDate = formatPlannerDeadline(item.deadline)
+    return t('planner.due', { date: shortDate.length === 10 ? shortDate.slice(5) : shortDate })
+  }
   return t('planner.anytime')
 }
 </script>
@@ -162,13 +201,32 @@ function timeLabel(item: PlannerOccurrence) {
   <view class="page-shell" :class="themeClass">
     <CsHeader :demo="personaAvailable" :eyebrow="t('planner.eyebrow')" :title="t('planner.title')" @demo="labOpen = true" />
     <view class="content">
-      <view class="planner-head"><view><text class="planner-head__title">{{ t('planner.headTitle') }}</text><text class="planner-head__copy">{{ t('planner.headCopy') }}</text></view><text class="privacy-mark">{{ t('planner.privateBadge') }}</text></view>
-      <view class="toolbar"><view class="mode"><button :class="{ active: mode === 'Day' }" @click="chooseMode('Day')">{{ t('planner.day') }}</button><button :class="{ active: mode === 'Week' }" @click="chooseMode('Week')">{{ t('planner.week') }}</button></view><view class="date-row"><button :aria-label="t('planner.prevDate')" @click="shift(mode === 'Day' ? -1 : -7)">‹</button><picker mode="date" :value="selectedDate" @change="chooseDate"><view class="date">{{ rangeLabel }}</view></picker><button :aria-label="t('planner.nextDate')" @click="shift(mode === 'Day' ? 1 : 7)">›</button></view></view>
+      <view class="planner-head"><view><text class="planner-head__title">{{ mode === 'Week' ? t('planner.weekHeadTitle') : t('planner.headTitle') }}</text><text class="planner-head__copy">{{ t('planner.headCopy') }}</text></view><text class="privacy-mark">{{ t('planner.privateBadge') }}</text></view>
+      <view v-if="!needsSignIn" class="toolbar">
+        <view class="mode"><button :class="{ active: mode === 'Day' }" @click="chooseMode('Day')">{{ t('planner.day') }}</button><button :class="{ active: mode === 'Week' }" @click="chooseMode('Week')">{{ t('planner.week') }}</button></view>
+        <view class="date-row" :class="{ 'date-row--today': !isTodaySelected }">
+          <button :aria-label="t('planner.prevDate')" @click="shift(mode === 'Day' ? -1 : -7)">‹</button>
+          <picker mode="date" :value="selectedDate" @change="chooseDate"><view class="date">{{ rangeLabel }}</view></picker>
+          <button :aria-label="t('planner.nextDate')" @click="shift(mode === 'Day' ? 1 : 7)">›</button>
+          <button v-if="!isTodaySelected" class="today-btn" @click="jumpToToday">{{ t('planner.today') }}</button>
+        </view>
+      </view>
 
       <StatePanel v-if="loading" :title="t('planner.loadingTitle')" :message="t('planner.loadingMsg')" />
       <StatePanel v-else-if="needsSignIn" :title="t('planner.signInTitle')" :message="t('planner.signInMsg')" :action-label="t('common.signIn')" @action="signIn" />
       <StatePanel v-else-if="error" :title="errorTitle || t('planner.deniedTitle')" :message="error" />
       <StatePanel v-else-if="items.length === 0" :title="t('planner.emptyTitle')" :message="t('planner.emptyMsg')" />
+      <view v-else-if="mode === 'Week'" class="week-groups">
+        <view v-for="group in groupedWeekDays" :key="group.date" class="week-group">
+          <view class="week-group__head">
+            <text class="week-group__date">{{ group.weekday ? `${group.weekday} · ${group.date}` : group.date }}</text>
+            <text v-if="group.isToday" class="week-group__today">{{ t('planner.todayBadge') }}</text>
+          </view>
+          <view class="timeline timeline--grouped">
+            <view v-for="item in group.rows" :key="item.id" class="entry" :class="item.type.toLowerCase()" @click="openOccurrence(item.id)"><text class="entry__time">{{ timeLabel(item) }}</text><view class="entry__body"><view class="entry__rail"><text class="entry__type">{{ typeLabel(item.type) }}</text><text v-if="personaAvailable || item.occurrenceCount > 1" class="series">{{ item.occurrenceNumber }}/{{ item.occurrenceCount }}</text></view><text class="entry__title" :class="{ done: item.completed }">{{ item.title }}</text><text class="entry__meta"><template v-if="item.startTime">{{ formatPlannerTime(item.startTime) }}–{{ formatPlannerTime(item.endTime) }}</template><template v-else>{{ item.actualDate }}</template><template v-if="item.room"> · {{ item.room }}</template></text></view><button v-if="item.type === 'Todo'" class="complete" @click.stop="toggle(item)">{{ item.completed ? t('planner.undo') : t('planner.complete') }}</button></view>
+          </view>
+        </view>
+      </view>
       <view v-else class="timeline"><view v-for="item in items" :key="item.id" class="entry" :class="item.type.toLowerCase()" @click="openOccurrence(item.id)"><text class="entry__time">{{ timeLabel(item) }}</text><view class="entry__body"><view class="entry__rail"><text class="entry__type">{{ typeLabel(item.type) }}</text><text v-if="personaAvailable || item.occurrenceCount > 1" class="series">{{ item.occurrenceNumber }}/{{ item.occurrenceCount }}</text></view><text class="entry__title" :class="{ done: item.completed }">{{ item.title }}</text><text class="entry__meta">{{ item.actualDate }}<template v-if="item.startTime"> · {{ t('planner.until', { time: formatPlannerTime(item.endTime) }) }}</template><template v-if="item.room"> · {{ item.room }}</template></text></view><button v-if="item.type === 'Todo'" class="complete" @click.stop="toggle(item)">{{ item.completed ? t('planner.undo') : t('planner.complete') }}</button></view></view>
 
       <view v-if="!needsSignIn" class="add-grid"><button class="course" @click="openCourse"><text>+</text> {{ t('planner.addCourse') }}</button><button class="plan" @click="openItem('TimedPlan')"><text>+</text> {{ t('planner.addTimedPlan') }}</button><button class="todo" @click="openItem('Todo')"><text>+</text> {{ t('planner.addTodo') }}</button></view>
@@ -198,15 +256,22 @@ function timeLabel(item: PlannerOccurrence) {
 .mode button { min-height: 44px; margin: 0; color: var(--m3-on-surface-variant); background: transparent; border-radius: 999px; font-size: 14px; font-weight: 750; }
 .mode button.active { color: var(--m3-on-primary); background: var(--m3-primary); font-weight: 800; box-shadow: 0 4px 12px var(--m3-focus-ring); }
 .date-row { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 8px; margin-top: 10px; }
+.date-row--today { grid-template-columns: 44px 1fr 44px auto; }
 .date-row button { min-height: 44px; margin: 0; color: var(--m3-on-surface); background: var(--m3-surface-container); border-radius: 999px; font-size: 20px; font-weight: 700; }
+.date-row .today-btn { padding: 0 14px; color: var(--m3-on-primary-container); background: var(--m3-primary-container); font-size: 13px; font-weight: 800; }
 .date-row button:active { border-radius: 14px; }
 .date { min-height: 44px; padding: 11px 10px; text-align: center; color: var(--m3-on-surface); background: var(--m3-surface-container); border-radius: 999px; font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
-/* M3 Expressive Grouped Timeline */
+/* M3 Expressive Grouped Week Sections & Timeline */
+.week-groups { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; }
+.week-group__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 4px 6px; }
+.week-group__date { color: var(--m3-on-surface); font-size: 14px; font-weight: 850; font-variant-numeric: tabular-nums; }
+.week-group__today { padding: 3px 10px; color: var(--m3-on-tertiary-container); background: var(--m3-tertiary-container); border-radius: 999px; font-size: 11px; font-weight: 850; }
 .timeline { display: grid; gap: 6px; margin-top: 16px; }
+.timeline--grouped { margin-top: 0; }
 .entry {
   position: relative;
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) auto;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
   width: 100%;

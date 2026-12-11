@@ -27,8 +27,9 @@ page {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
-view, text, button, input, scroll-view { box-sizing: border-box; }
-button, input { font: inherit; }
+view, text, button, input, textarea, scroll-view { box-sizing: border-box; }
+textarea { width: 100%; max-width: 100%; }
+button, input, textarea { font: inherit; }
 button {
   min-height: 44px;
   transition:

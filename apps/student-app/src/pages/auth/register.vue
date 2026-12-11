@@ -10,6 +10,8 @@ const api = createStudentApiClient()
 const username = ref('')
 const password = ref('')
 const confirmPassword = ref('')
+const showPassword = ref(false)
+const showConfirmPassword = ref(false)
 const submitting = ref(false)
 const errorTitle = ref('')
 const errorMessage = ref('')
@@ -78,9 +80,15 @@ function openLogin() {
         <text v-if="usernameError" class="field-error">{{ usernameError }}</text>
         <text class="hint">{{ t('register.usernameHint') }}</text>
         <text class="label field">{{ t('login.password') }}</text>
-        <input v-model="password" class="input" password maxlength="128" :placeholder="t('register.passwordPlaceholder')" />
+        <view class="pw-field">
+          <input v-model="password" class="pw-field__input" :password="!showPassword" maxlength="128" :placeholder="t('register.passwordPlaceholder')" />
+          <button class="pw-field__toggle" type="button" :aria-label="showPassword ? t('common.hidePasswordAria') : t('common.showPasswordAria')" @click="showPassword = !showPassword">{{ showPassword ? t('common.hidePassword') : t('common.showPassword') }}</button>
+        </view>
         <text class="label field">{{ t('register.confirmPassword') }}</text>
-        <input v-model="confirmPassword" class="input" password maxlength="128" :placeholder="t('register.confirmPlaceholder')" />
+        <view class="pw-field">
+          <input v-model="confirmPassword" class="pw-field__input" :password="!showConfirmPassword" maxlength="128" :placeholder="t('register.confirmPlaceholder')" />
+          <button class="pw-field__toggle" type="button" :aria-label="showConfirmPassword ? t('common.hidePasswordAria') : t('common.showPasswordAria')" @click="showConfirmPassword = !showConfirmPassword">{{ showConfirmPassword ? t('common.hidePassword') : t('common.showPassword') }}</button>
+        </view>
         <text v-if="passwordError" class="field-error">{{ passwordError }}</text>
         <button class="primary" :disabled="submitting" @click="createAccount">{{ submitting ? t('register.creating') : t('register.title') }}</button>
         <view class="switch-row">
@@ -111,6 +119,10 @@ function openLogin() {
 .form-heading { margin-bottom: 16px; color: var(--m3-on-surface); font-size: 20px; font-weight: 750; }
 .label { color: var(--m3-on-surface-soft); font-size: 14px; font-weight: 700; }.field { margin-top: 20px; }
 .input { width: 100%; min-height: 46px; margin-top: 7px; padding: 12px 13px; color: var(--m3-on-surface); background: var(--m3-surface-container); border: 1px solid var(--m3-outline-variant); border-radius: 16px; font-size: 15px; }
+.pw-field { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 46px; margin-top: 7px; padding: 2px 4px 2px 13px; background: var(--m3-surface-container); border: 1px solid var(--m3-outline-variant); border-radius: 16px; }
+.pw-field:focus-within { background: var(--m3-surface-container-lowest); border-color: var(--m3-primary); box-shadow: 0 0 0 3px var(--m3-focus-ring); }
+.pw-field__input { flex: 1; min-width: 0; height: 44px; color: var(--m3-on-surface); background: transparent; font-size: 15px; }
+.pw-field__toggle { flex: 0 0 auto; min-height: 44px; margin: 0; padding: 0 12px; color: var(--m3-on-primary-container); background: var(--m3-primary-container); border-radius: 12px; font-size: 12px; font-weight: 800; }
 .hint { margin-top: 6px; color: var(--m3-on-surface-variant); font-size: 13px; line-height: 1.4; }
 .field-error { margin-top: 10px; color: var(--m3-on-danger-container); font-size: 13px; line-height: 1.4; }
 .primary { width: 100%; min-height: 48px; margin: 20px 0 0; color: var(--m3-on-primary); background: var(--m3-primary); border-radius: 999px; font-size: 15px; font-weight: 700; }

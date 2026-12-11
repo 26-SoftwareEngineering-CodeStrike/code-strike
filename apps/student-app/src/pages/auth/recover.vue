@@ -15,6 +15,8 @@ const email = ref('')
 const code = ref('')
 const newPassword = ref('')
 const confirmPassword = ref('')
+const showNewPassword = ref(false)
+const showConfirmPassword = ref(false)
 
 const sending = ref(false)
 const submitting = ref(false)
@@ -168,10 +170,16 @@ function backToLogin() {
           <input v-model="code" class="input" type="number" maxlength="6" :placeholder="t('recover.codePlaceholder')" />
 
           <text class="label field">{{ t('recover.newPassword') }}</text>
-          <input v-model="newPassword" class="input" password maxlength="128" :placeholder="t('recover.newPasswordPlaceholder')" />
+          <view class="pw-field">
+            <input v-model="newPassword" class="pw-field__input" :password="!showNewPassword" maxlength="128" :placeholder="t('recover.newPasswordPlaceholder')" />
+            <button class="pw-field__toggle" type="button" :aria-label="showNewPassword ? t('common.hidePasswordAria') : t('common.showPasswordAria')" @click="showNewPassword = !showNewPassword">{{ showNewPassword ? t('common.hidePassword') : t('common.showPassword') }}</button>
+          </view>
 
           <text class="label field">{{ t('recover.confirmPassword') }}</text>
-          <input v-model="confirmPassword" class="input" password maxlength="128" :placeholder="t('recover.confirmPasswordPlaceholder')" />
+          <view class="pw-field">
+            <input v-model="confirmPassword" class="pw-field__input" :password="!showConfirmPassword" maxlength="128" :placeholder="t('recover.confirmPasswordPlaceholder')" />
+            <button class="pw-field__toggle" type="button" :aria-label="showConfirmPassword ? t('common.hidePasswordAria') : t('common.showPasswordAria')" @click="showConfirmPassword = !showConfirmPassword">{{ showConfirmPassword ? t('common.hidePassword') : t('common.showPassword') }}</button>
+          </view>
 
           <button class="primary" :disabled="submitting" @click="submitRecovery">
             {{ submitting ? t('recover.submitting') : t('recover.submit') }}
@@ -207,6 +215,10 @@ function backToLogin() {
 .label { color: var(--m3-on-surface-soft); font-size: 14px; font-weight: 700; }
 .field { margin-top: 16px; }
 .input { width: 100%; min-height: 46px; margin-top: 7px; padding: 12px 13px; color: var(--m3-on-surface); background: var(--m3-surface-container); border: 1px solid var(--m3-outline-variant); border-radius: 16px; font-size: 15px; box-sizing: border-box; }
+.pw-field { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 46px; margin-top: 7px; padding: 2px 4px 2px 13px; background: var(--m3-surface-container); border: 1px solid var(--m3-outline-variant); border-radius: 16px; }
+.pw-field:focus-within { background: var(--m3-surface-container-lowest); border-color: var(--m3-primary); box-shadow: 0 0 0 3px var(--m3-focus-ring); }
+.pw-field__input { flex: 1; min-width: 0; height: 44px; color: var(--m3-on-surface); background: transparent; font-size: 15px; }
+.pw-field__toggle { flex: 0 0 auto; min-height: 44px; margin: 0; padding: 0 12px; color: var(--m3-on-primary-container); background: var(--m3-primary-container); border-radius: 12px; font-size: 12px; font-weight: 800; }
 .primary { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin: 18px 0 0; color: var(--m3-on-primary); background: var(--m3-primary); border-radius: 999px; font-size: 15px; font-weight: 700; line-height: 1.2; }
 .primary[disabled], .secondary[disabled] { opacity: .55; }
 .secondary { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 46px; margin: 14px 0 0; color: var(--m3-on-primary-container); background: var(--m3-primary-container); border: 1px solid var(--m3-primary-border); border-radius: 999px; font-size: 14px; font-weight: 700; line-height: 1.2; }
