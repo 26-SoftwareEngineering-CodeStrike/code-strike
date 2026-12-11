@@ -117,6 +117,7 @@ import { createStudentApiClient } from '../../api/client'
 import { toStatePanel } from '../../api/error-presentation'
 import { sessionUser } from '../../api/session'
 import { t } from '../../i18n/index'
+import { themeClass } from '../../theme/index'
 import CsHeader from '../../components/CsHeader.vue'
 
 const api = createStudentApiClient()
@@ -195,7 +196,7 @@ function openProfile() {
 </script>
 
 <template>
-  <view class="page-shell">
+  <view class="page-shell" :class="themeClass">
     <CsHeader back :eyebrow="t('login.eyebrow')" :title="t('login.title')" />
     <view class="content">
       <view class="intro">
@@ -237,25 +238,30 @@ function openProfile() {
 
 <style scoped>
 .content { max-width: 560px; margin: 0 auto; padding: 20px 16px 40px; }
-.intro__title,.intro__copy,.form-heading,.label,.hint,.field-error,.feedback__title,.feedback__copy,.notice__title,.notice__copy { display: block; }
-.intro__title { color: #14213d; font-size: 26px; font-weight: 780; line-height: 1.2; }
-.intro__copy { margin-top: 6px; color: #667085; font-size: 15px; line-height: 1.5; }
-.notice { margin-top: 14px; padding: 14px 16px; color: #075b49; background: #edf8f4; border: 1px solid #cbe9df; border-radius: 14px; }
-.notice__title { font-size: 15px; font-weight: 750; }.notice__copy { margin-top: 3px; font-size: 14px; line-height: 1.45; }
-.form-card { margin-top: 14px; padding: 18px; background: var(--cs-glass-fill); border: 1px solid var(--cs-glass-border); border-radius: 17px; box-shadow: var(--cs-glass-highlight), var(--cs-glass-shadow); -webkit-backdrop-filter: var(--cs-glass-blur); backdrop-filter: var(--cs-glass-blur); }
-.form-heading { margin-bottom: 16px; color: #14213d; font-size: 20px; font-weight: 750; }
-.label { color: #475467; font-size: 14px; font-weight: 700; }.field { margin-top: 20px; }
-.input { width: 100%; min-height: 46px; margin-top: 7px; padding: 12px 13px; color: #14213d; background: #f7f9fb; border: 1px solid #dfe4ea; border-radius: 11px; font-size: 15px; }
-.hint { margin-top: 6px; color: #667085; font-size: 13px; line-height: 1.4; }
-.field-error { margin-top: 10px; color: #a33b32; font-size: 13px; line-height: 1.4; }
-.primary { width: 100%; min-height: 48px; margin: 20px 0 0; color: #fff; background: #2563eb; border-radius: 12px; font-size: 15px; font-weight: 700; }
-.primary[disabled] { opacity: .55; }
-.secondary { min-height: 44px; margin: 12px 0 0; padding: 0 14px; color: #2563eb; background: #eaf1ff; border: 1px solid #bcd0f2; border-radius: 10px; font-size: 14px; font-weight: 700; }
+.intro__title, .intro__copy, .form-heading, .label, .hint, .field-error, .feedback__title, .feedback__copy, .notice__title, .notice__copy { display: block; }
+.intro__title { color: var(--m3-on-surface); font-size: 28px; font-weight: 850; line-height: 1.18; letter-spacing: -0.025em; }
+.intro__copy { margin-top: 6px; color: var(--m3-on-surface-variant); font-size: 15px; line-height: 1.5; }
+.notice { margin-top: 14px; padding: 16px 18px; color: var(--m3-on-success-container); background: var(--m3-success-container); border: 1px solid var(--m3-success-border); border-radius: 22px; }
+.notice__title { font-size: 15px; font-weight: 800; }
+.notice__copy { margin-top: 3px; font-size: 14px; line-height: 1.45; }
+.form-card { margin-top: 16px; padding: 22px; background: var(--m3-surface-container-low); border: 1px solid var(--m3-outline-variant); border-radius: 28px; box-shadow: var(--m3-shadow-soft); }
+.form-heading { margin-bottom: 16px; color: var(--m3-on-surface); font-size: 21px; font-weight: 850; letter-spacing: -0.02em; }
+.label { color: var(--m3-on-surface-soft); font-size: 13px; font-weight: 750; }
+.field { margin-top: 18px; }
+.input { width: 100%; min-height: 48px; margin-top: 7px; padding: 12px 14px; color: var(--m3-on-surface); background: var(--m3-surface-container); border: 1.5px solid transparent; border-radius: 16px; font-size: 15px; }
+.input:focus { background: var(--m3-surface-container-lowest); border-color: var(--m3-primary); box-shadow: 0 0 0 3px var(--m3-focus-ring); }
+.hint { margin-top: 7px; color: var(--m3-on-surface-variant); font-size: 13px; line-height: 1.4; }
+.field-error { margin-top: 10px; color: var(--m3-danger); font-size: 13px; font-weight: 700; line-height: 1.4; }
+.primary { width: 100%; min-height: 50px; margin: 20px 0 0; color: var(--m3-on-primary); background: var(--m3-primary); border-radius: 999px; font-size: 15px; font-weight: 800; box-shadow: 0 6px 18px var(--m3-focus-ring); }
+.primary:active, .secondary:active { border-radius: 16px; }
+.primary[disabled] { opacity: 0.55; }
+.secondary { min-height: 44px; margin: 12px 0 0; padding: 0 18px; color: var(--m3-on-primary-container); background: var(--m3-primary-container); border: 1px solid var(--m3-primary-border); border-radius: 999px; font-size: 14px; font-weight: 800; }
 .switch-row { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 18px; }
 .recover-row { display: flex; justify-content: flex-end; margin-top: 6px; }
-.switch-row__copy { color: #667085; font-size: 13px; }
-.link { min-height: 44px; margin: 0; padding: 0 6px; color: #2563eb; background: transparent; font-size: 13px; font-weight: 700; }
-.feedback { margin-top: 14px; padding: 15px; color: #8a3c34; background: #fff0ec; border: 1px solid #f1d1ca; border-radius: 14px; }
-.feedback__title { font-size: 15px; font-weight: 750; }.feedback__copy { margin-top: 4px; font-size: 14px; line-height: 1.5; }
-@media(min-width:680px){.content{padding:28px 40px 48px;}}
+.switch-row__copy { color: var(--m3-on-surface-variant); font-size: 13px; }
+.link { min-height: 44px; margin: 0; padding: 0 8px; color: var(--m3-primary); background: transparent; font-size: 13px; font-weight: 800; }
+.feedback { margin-top: 14px; padding: 16px 18px; color: var(--m3-on-danger-container); background: var(--m3-danger-container); border: 1px solid var(--m3-danger-border); border-radius: 20px; }
+.feedback__title { font-size: 15px; font-weight: 800; }
+.feedback__copy { margin-top: 4px; font-size: 14px; line-height: 1.5; }
+@media (min-width: 680px) { .content { padding: 28px 40px 48px; } }
 </style>

@@ -8,6 +8,7 @@ import { clearSession, sessionUser } from '../../api/session'
 import { t } from '../../i18n/index'
 import CsHeader from '../../components/CsHeader.vue'
 import StatePanel from '../../components/StatePanel.vue'
+import { themeClass } from '../../theme/index'
 
 const EMAIL_PATTERN = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\.[a-z]{2,63}$/i
 const CODE_PATTERN = /^\d{6}$/
@@ -201,7 +202,7 @@ function goLogin() {
 </script>
 
 <template>
-  <view class="page-shell">
+  <view class="page-shell" :class="themeClass">
     <CsHeader back :eyebrow="t('security.eyebrow')" :title="t('security.title')" />
     <view class="content">
       <StatePanel v-if="loading" :title="t('security.loadingTitle')" :message="t('security.loadingMsg')" />
@@ -290,28 +291,28 @@ function goLogin() {
 <style scoped>
 .content { max-width: 600px; margin: 0 auto; padding: 20px 16px 48px; }
 .form-heading,.copy,.label,.feedback__title,.feedback__copy,.status-box__copy { display: block; }
-.form-card { margin-top: 14px; padding: 18px; background: var(--cs-glass-fill); border: 1px solid var(--cs-glass-border); border-radius: 17px; box-shadow: var(--cs-glass-highlight), var(--cs-glass-shadow); -webkit-backdrop-filter: var(--cs-glass-blur); backdrop-filter: var(--cs-glass-blur); }
+.form-card { margin-top: 14px; padding: 18px; background: var(--m3-surface-container-low); border: 1px solid var(--m3-outline-variant); border-radius: 24px; box-shadow: var(--m3-shadow-soft); -webkit-backdrop-filter: var(--cs-glass-blur); backdrop-filter: var(--cs-glass-blur); }
 .form-card:first-child { margin-top: 0; }
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
-.form-heading { margin-bottom: 8px; color: #14213d; font-size: 20px; font-weight: 750; }
+.form-heading { margin-bottom: 8px; color: var(--m3-on-surface); font-size: 20px; font-weight: 750; }
 .no-margin { margin-bottom: 0; }
-.copy { color: #667085; font-size: 14px; line-height: 1.5; }
+.copy { color: var(--m3-on-surface-variant); font-size: 14px; line-height: 1.5; }
 .status-pill { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 750; }
-.status-pill--verified { color: #075b49; background: #edf8f4; border: 1px solid #cbe9df; }
-.status-pill--unbound { color: #6f4a00; background: #fff8e7; border: 1px solid #f1dfae; }
-.status-box { margin-top: 12px; padding: 11px 13px; background: #f7f9fb; border: 1px solid #dfe4ea; border-radius: 11px; }
-.status-box--verified { background: #edf8f4; border-color: #cbe9df; }
-.status-box__copy { color: #344054; font-size: 13px; font-weight: 600; line-height: 1.45; }
-.label { color: #475467; font-size: 14px; font-weight: 700; }
+.status-pill--verified { color: var(--m3-on-success-container); background: var(--m3-success-container); border: 1px solid var(--m3-success-border); }
+.status-pill--unbound { color: var(--m3-on-warning-container); background: var(--m3-warning-container); border: 1px solid var(--m3-warning-border); }
+.status-box { margin-top: 12px; padding: 11px 13px; background: var(--m3-surface-container); border: 1px solid var(--m3-outline-variant); border-radius: 16px; }
+.status-box--verified { background: var(--m3-success-container); border-color: var(--m3-success-border); }
+.status-box__copy { color: var(--m3-on-surface-soft); font-size: 13px; font-weight: 600; line-height: 1.45; }
+.label { color: var(--m3-on-surface-soft); font-size: 14px; font-weight: 700; }
 .field { margin-top: 16px; }
-.input { width: 100%; min-height: 46px; margin-top: 7px; padding: 12px 13px; color: #14213d; background: #f7f9fb; border: 1px solid #dfe4ea; border-radius: 11px; font-size: 15px; box-sizing: border-box; }
+.input { width: 100%; min-height: 46px; margin-top: 7px; padding: 12px 13px; color: var(--m3-on-surface); background: var(--m3-surface-container); border: 1px solid var(--m3-outline-variant); border-radius: 16px; font-size: 15px; box-sizing: border-box; }
 .action-gap { margin-top: 16px; }
-.primary { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin: 16px 0 0; color: #fff; background: #2563eb; border-radius: 12px; font-size: 15px; font-weight: 700; line-height: 1.2; }
+.primary { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin: 16px 0 0; color: var(--m3-on-primary); background: var(--m3-primary); border-radius: 999px; font-size: 15px; font-weight: 700; line-height: 1.2; }
 .primary[disabled], .secondary[disabled] { opacity: .55; }
-.secondary { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 46px; margin: 12px 0 0; color: #1e56b3; background: #eef4ff; border: 1px solid #bcd0f2; border-radius: 12px; font-size: 14px; font-weight: 700; line-height: 1.2; }
-.feedback { margin-top: 14px; padding: 14px 15px; color: #8a3c34; background: #fff0ec; border: 1px solid #f1d1ca; border-radius: 14px; }
-.feedback.success { color: #075b49; background: #edf8f4; border-color: #cbe9df; }
-.feedback.warn { color: #6f4a00; background: #fff8e7; border-color: #f1dfae; }
+.secondary { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 46px; margin: 12px 0 0; color: var(--m3-on-primary-container); background: var(--m3-primary-container); border: 1px solid var(--m3-primary-border); border-radius: 999px; font-size: 14px; font-weight: 700; line-height: 1.2; }
+.feedback { margin-top: 14px; padding: 14px 15px; color: var(--m3-on-danger-container); background: var(--m3-danger-container); border: 1px solid var(--m3-danger-border); border-radius: 20px; }
+.feedback.success { color: var(--m3-on-success-container); background: var(--m3-success-container); border-color: var(--m3-success-border); }
+.feedback.warn { color: var(--m3-on-warning-container); background: var(--m3-warning-container); border-color: var(--m3-warning-border); }
 .feedback__title { font-size: 15px; font-weight: 750; margin-bottom: 4px; }
 .feedback__copy { font-size: 14px; line-height: 1.5; }
 @media(min-width:680px){.content{padding:28px 40px 56px;}}

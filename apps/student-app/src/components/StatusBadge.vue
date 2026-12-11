@@ -5,9 +5,22 @@ withDefaults(defineProps<{ label: string; tone?: 'positive' | 'warning' | 'dange
 <template><text class="badge" :class="`badge--${tone}`">{{ label }}</text></template>
 
 <style scoped>
-.badge { display: inline-flex; align-items: center; min-height: 24px; padding: 3px 9px; border: 1px solid #dfe4ea; border-radius: 7px; color: #475467; background: #f7f9fb; font-size: 12px; font-weight: 700; line-height: 1.2; }
-.badge--positive { color: #126b57; background: #edf8f4; border-color: #cbe9df; }
-.badge--warning { color: #855900; background: #fff8e7; border-color: #f1dfae; }
-.badge--danger { color: #9d3f3a; background: #fff1ef; border-color: #f2d3cf; }
-.badge--info { color: #1e56b3; background: #eef4ff; border-color: #cfddf7; }
+.badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 4px 11px;
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: 999px;
+  color: var(--m3-on-surface-soft);
+  background: var(--m3-surface-container-high);
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.badge--positive { color: var(--m3-on-success-container); background: var(--m3-success-container); border-color: var(--m3-success-border); }
+.badge--warning { color: var(--m3-on-warning-container); background: var(--m3-warning-container); border-color: var(--m3-warning-border); }
+.badge--danger { color: var(--m3-on-danger-container); background: var(--m3-danger-container); border-color: var(--m3-danger-border); }
+.badge--info { color: var(--m3-on-primary-container); background: var(--m3-primary-container); border-color: var(--m3-primary-border); }
 </style>

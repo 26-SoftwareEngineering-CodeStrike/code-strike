@@ -11,8 +11,9 @@ const selectedLabel = computed(() => props.actors.find((actor) => actor.id === p
 
 <template>
   <view v-if="overlay" v-show="open" class="persona-overlay">
-    <button class="persona-overlay__backdrop" :aria-label="t('persona.close')" @click="emit('close')" />
-    <view class="persona persona--sheet" role="dialog" :aria-label="t('persona.title')">
+    <button class="persona-overlay__backdrop m3-scrim-enter" :aria-label="t('persona.close')" @click="emit('close')" />
+    <view class="persona persona--sheet m3-sheet-enter" role="dialog" :aria-label="t('persona.title')">
+      <view class="persona__handle" aria-hidden="true" />
       <view class="persona__sheet-head"><view><text class="persona__label">{{ t('persona.title') }}</text><text class="persona__selected">{{ t('persona.demoActor', { label: selectedLabel }) }}</text></view><button class="persona__close" :aria-label="t('persona.close')" @click="emit('close')">×</button></view>
       <slot name="tools" />
       <scroll-view class="persona__scroll" scroll-x :show-scrollbar="false"><view class="persona__items"><button v-for="actor in actors" :key="actor.id" class="persona__button" :class="{ 'persona__button--active': selectedId === actor.id }" @click="emit('select', actor.id)">{{ actor.label }}</button></view></scroll-view>
@@ -26,7 +27,38 @@ const selectedLabel = computed(() => props.actors.find((actor) => actor.id === p
 </template>
 
 <style scoped>
-.persona { overflow: hidden; background: #fff; border: 1px dashed #bdc7d5; border-radius: 14px; }.persona__trigger { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 52px; margin: 0; padding: 9px 14px; text-align: left; color: #344054; background: #f7f9fb; border-radius: 0; }.persona__label,.persona__selected,.persona__note { display: block; }.persona__label { color: #14213d; font-size: 16px; font-weight: 750; }.persona__selected { margin-top: 2px; color: #667085; font-size: 13px; }.persona__chevron { color: #2563eb; font-size: 22px; }.persona__body { padding: 4px 0 14px; border-top: 1px dashed #d7dde5; }
-.persona-overlay { position: fixed; z-index: 40; inset: 0; display: flex; align-items: flex-end; justify-content: center; }.persona-overlay__backdrop { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 100%; margin: 0; padding: 0; background: rgba(20,33,61,.42); border-radius: 0; }.persona--sheet { position: relative; width: 100%; max-width: 720px; max-height: 76vh; padding: 18px 0 calc(18px + constant(safe-area-inset-bottom)); padding-bottom: calc(18px + env(safe-area-inset-bottom)); overflow: auto; background: var(--cs-glass-fill-strong); border: 0; border-top: 1px solid var(--cs-glass-border); border-radius: 20px 20px 0 0; box-shadow: var(--cs-glass-highlight), 0 -12px 36px rgba(20,33,61,.16); -webkit-backdrop-filter: var(--cs-glass-blur); backdrop-filter: var(--cs-glass-blur); }.persona__sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 18px 12px; }.persona__close { width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; color: #475467; background: #eef3f8; border-radius: 12px; font-size: 24px; line-height: 44px; }
-.persona__scroll { margin-top: 10px; white-space: nowrap; }.persona__items { display: inline-flex; gap: 8px; padding: 0 18px; }.persona__button { min-height: 44px; margin: 0; padding: 0 14px; color: #475467; background: #fff; border: 1px solid #dfe4ea; border-radius: 11px; font-size: 14px; line-height: 1.2; }.persona__button--active { color: #fff; background: #2563eb; border-color: #2563eb; font-weight: 700; }.persona__note { margin-top: 12px; padding: 0 18px; color: #667085; font-size: 13px; line-height: 1.45; }.persona--compact .persona__note { display: none; }
+.persona { overflow: hidden; background: var(--m3-surface-container-low); border: 1px dashed var(--m3-outline); border-radius: 22px; }
+.persona__trigger { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 52px; margin: 0; padding: 10px 16px; text-align: left; color: var(--m3-on-surface-soft); background: var(--m3-surface-container); border-radius: 0; }
+.persona__label, .persona__selected, .persona__note { display: block; }
+.persona__label { color: var(--m3-on-surface); font-size: 16px; font-weight: 800; }
+.persona__selected { margin-top: 2px; color: var(--m3-on-surface-variant); font-size: 13px; }
+.persona__chevron { color: var(--m3-primary); font-size: 22px; font-weight: 700; }
+.persona__body { padding: 4px 0 14px; border-top: 1px dashed var(--m3-outline-variant); }
+.persona-overlay { position: fixed; z-index: 45; inset: 0; display: flex; align-items: flex-end; justify-content: center; }
+.persona-overlay__backdrop { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 100%; margin: 0; padding: 0; background: var(--m3-scrim); border-radius: 0; }
+.persona--sheet {
+  position: relative;
+  width: 100%;
+  max-width: 680px;
+  max-height: 76vh;
+  padding: 12px 0 22px;
+  padding-bottom: calc(22px + constant(safe-area-inset-bottom));
+  padding-bottom: calc(22px + env(safe-area-inset-bottom));
+  overflow: auto;
+  background: var(--m3-sheet-bg);
+  border: 0;
+  border-top: 1px solid var(--m3-outline-variant);
+  border-radius: 28px 28px 0 0;
+  box-shadow: 0 -14px 40px rgba(0, 0, 0, 0.16);
+}
+.persona__handle { width: 38px; height: 4px; margin: 0 auto 14px; background: var(--m3-outline); border-radius: 999px; opacity: 0.7; }
+.persona__sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 18px 12px; }
+.persona__close { width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; color: var(--m3-on-surface-soft); background: var(--m3-surface-container-high); border-radius: 999px; font-size: 24px; line-height: 44px; }
+.persona__close:active { border-radius: 14px; }
+.persona__scroll { margin-top: 10px; white-space: nowrap; }
+.persona__items { display: inline-flex; gap: 8px; padding: 0 18px; }
+.persona__button { min-height: 44px; margin: 0; padding: 0 16px; color: var(--m3-on-surface-soft); background: var(--m3-surface-container); border: 1px solid var(--m3-outline-variant); border-radius: 14px; font-size: 14px; font-weight: 700; line-height: 1.2; }
+.persona__button--active { color: var(--m3-on-primary); background: var(--m3-primary); border-color: var(--m3-primary); border-radius: 999px; font-weight: 800; }
+.persona__note { margin-top: 12px; padding: 0 18px; color: var(--m3-on-surface-variant); font-size: 13px; line-height: 1.45; }
+.persona--compact .persona__note { display: none; }
 </style>
