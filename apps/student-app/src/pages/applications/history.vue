@@ -66,6 +66,10 @@ function reapply(item: ApplicationHistoryItem) {
   })
 }
 function statusClass(status: string) { return `status--${status.toLowerCase()}` }
+function formatTimestamp(value: string): string {
+  if (!value) return ''
+  return value.includes('T') ? value.replace('T', ' ').slice(0, 16) : value
+}
 function openCaptainReview() { uni.navigateTo({ url: '/pages/captain/review' }) }
 /** The Mock team id only exists in the prototype, so API mode browses the real list. */
 function browseRecruitment() { if (personaAvailable) uni.navigateTo({ url: '/pages/recruitment/detail?id=team-alpha' }); else uni.reLaunch({ url: '/pages/index/index' }) }
@@ -83,7 +87,7 @@ function browseRecruitment() { if (personaAvailable) uni.navigateTo({ url: '/pag
         <view class="intro"><text class="intro__label">{{ t('apps.introLabel') }}</text><text class="intro__copy">{{ t('apps.introCopy') }}</text></view>
         <view v-for="item in applications" :key="item.id" class="application-card">
           <view class="application-card__top"><view><text class="competition">{{ item.competitionTitle }}</text><text class="team">{{ item.teamName }}</text></view><text class="status" :class="statusClass(item.status)">{{ tStatus(item.status) }}</text></view>
-          <view class="dates"><text>{{ t('apps.submitted', { date: item.submittedDate }) }}</text><text>{{ t('apps.updated', { date: item.updatedDate }) }}</text></view>
+          <view class="dates"><text>{{ t('apps.submitted', { date: formatTimestamp(item.submittedDate) }) }}</text><text>{{ t('apps.updated', { date: formatTimestamp(item.updatedDate) }) }}</text></view>
           <text v-if="item.reason" class="reason">{{ item.reason }}</text>
           <view v-if="item.status === 'Approved'" class="membership" :class="{ current: item.isCurrentMembership }">{{ item.isCurrentMembership ? t('apps.currentMembership') : t('apps.historicalApproval') }}</view>
           <button v-if="item.canWithdraw" class="action action--withdraw" @click="withdraw(item)">{{ t('apps.withdrawButton') }}</button>

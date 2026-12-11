@@ -174,16 +174,10 @@ function openSubmissions() {
   <view class="page-shell" :class="themeClass">
     <CsHeader :eyebrow="t('profile.eyebrow')" :title="t('profile.title')" />
     <view class="content">
-      <view class="form-card theme-card m3-enter">
-        <text class="form-heading">{{ t('theme.profileHeading') }}</text>
-        <text class="copy">{{ t('theme.profileCopy') }}</text>
-        <ThemePickerSheet inline />
-      </view>
-
       <StatePanel v-if="loading" :title="t('profile.loadingTitle')" :message="t('profile.loadingMsg')" />
 
       <template v-else-if="!signedIn">
-        <view class="intro">
+        <view class="intro intro--first">
           <text class="intro__title">{{ t('profile.signInTitle') }}</text>
           <text class="intro__copy">{{ t('profile.signInCopy') }}</text>
         </view>
@@ -193,16 +187,20 @@ function openSubmissions() {
           <button class="primary" @click="openLogin">{{ t('common.signIn') }}</button>
           <button class="secondary" @click="openRegister">{{ t('login.createAccount') }}</button>
         </view>
+        <view class="form-card theme-card m3-enter">
+          <text class="form-heading">{{ t('theme.profileHeading') }}</text>
+          <text class="copy">{{ t('theme.profileCopy') }}</text>
+          <ThemePickerSheet inline />
+        </view>
       </template>
 
       <template v-else>
-        <view class="identity">
+        <view class="identity m3-enter">
           <view class="identity__mark"><text>CS</text></view>
           <view class="identity__copy">
             <text class="identity__name">{{ sessionUser?.username }}</text>
             <text class="identity__role">{{ t('profile.roleAccount', { role: tRole(sessionUser?.role || '') }) }}</text>
           </view>
-          <button v-if="api.notifications" class="identity__inbox" @click="openNotifications">{{ t('profile.notifications') }}</button>
         </view>
 
         <view v-if="profile && !profile.complete" class="notice">
@@ -256,6 +254,12 @@ function openSubmissions() {
               <text class="hub-row__arrow">›</text>
             </button>
           </view>
+        </view>
+
+        <view class="form-card theme-card">
+          <text class="form-heading">{{ t('theme.profileHeading') }}</text>
+          <text class="copy">{{ t('theme.profileCopy') }}</text>
+          <ThemePickerSheet inline />
         </view>
 
         <view v-if="errorMessage" class="feedback">
@@ -316,16 +320,17 @@ function openSubmissions() {
 <style scoped>
 .content { max-width: 620px; margin: 0 auto; padding: 20px 16px; padding-bottom: calc(132px + constant(safe-area-inset-bottom)); padding-bottom: calc(132px + env(safe-area-inset-bottom)); }
 .intro { margin-top: 16px; }
+.intro--first { margin-top: 0; }
 .intro__title, .intro__copy, .form-heading, .label, .hint, .copy, .feedback__title, .feedback__copy, .notice__title, .notice__copy, .empty__title, .empty__copy { display: block; }
 .intro__title { color: var(--m3-on-surface); font-size: 26px; font-weight: 850; line-height: 1.2; letter-spacing: -0.025em; }
 .intro__copy { margin-top: 6px; color: var(--m3-on-surface-variant); font-size: 15px; line-height: 1.5; }
-.theme-card { margin-top: 0; }
+.theme-card { margin-top: 14px; }
 .identity {
   display: flex;
   align-items: center;
   gap: 14px;
-  margin-top: 14px;
-  padding: 18px;
+  margin-top: 0;
+  padding: 20px;
   background: var(--m3-hero-bg);
   color: var(--m3-hero-ink);
   border-radius: var(--m3-radius-xl);

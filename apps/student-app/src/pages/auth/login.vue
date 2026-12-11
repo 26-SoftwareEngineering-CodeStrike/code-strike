@@ -123,6 +123,7 @@ import CsHeader from '../../components/CsHeader.vue'
 const api = createStudentApiClient()
 const username = ref('')
 const password = ref('')
+const showPassword = ref(false)
 const submitting = ref(false)
 const errorTitle = ref('')
 const errorMessage = ref('')
@@ -214,9 +215,12 @@ function openProfile() {
         <text class="form-heading">{{ t('login.formHeading') }}</text>
         <text class="label">{{ t('login.username') }}</text>
         <input v-model="username" class="input" maxlength="64" :placeholder="t('login.usernamePlaceholder')" />
-        <text class="label field">{{ t('login.password') }}</text>
-        <input v-model="password" class="input" password maxlength="128" :placeholder="t('login.passwordPlaceholder')" />
         <text class="hint">{{ t('login.hint') }}</text>
+        <text class="label field">{{ t('login.password') }}</text>
+        <view class="pw-field">
+          <input v-model="password" class="pw-field__input" :password="!showPassword" maxlength="128" :placeholder="t('login.passwordPlaceholder')" />
+          <button class="pw-field__toggle" type="button" :aria-label="showPassword ? t('common.hidePasswordAria') : t('common.showPasswordAria')" @click="showPassword = !showPassword">{{ showPassword ? t('common.hidePassword') : t('common.showPassword') }}</button>
+        </view>
         <view class="recover-row">
           <button class="link" @click="openRecover">{{ t('login.forgotPassword') }}</button>
         </view>
@@ -250,6 +254,10 @@ function openProfile() {
 .field { margin-top: 18px; }
 .input { width: 100%; min-height: 48px; margin-top: 7px; padding: 12px 14px; color: var(--m3-on-surface); background: var(--m3-surface-container); border: 1.5px solid transparent; border-radius: 16px; font-size: 15px; }
 .input:focus { background: var(--m3-surface-container-lowest); border-color: var(--m3-primary); box-shadow: 0 0 0 3px var(--m3-focus-ring); }
+.pw-field { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 48px; margin-top: 7px; padding: 2px 4px 2px 14px; background: var(--m3-surface-container); border: 1.5px solid transparent; border-radius: 16px; }
+.pw-field:focus-within { background: var(--m3-surface-container-lowest); border-color: var(--m3-primary); box-shadow: 0 0 0 3px var(--m3-focus-ring); }
+.pw-field__input { flex: 1; min-width: 0; height: 44px; color: var(--m3-on-surface); background: transparent; font-size: 15px; }
+.pw-field__toggle { flex: 0 0 auto; min-height: 44px; margin: 0; padding: 0 12px; color: var(--m3-on-primary-container); background: var(--m3-primary-container); border-radius: 12px; font-size: 12px; font-weight: 800; }
 .hint { margin-top: 7px; color: var(--m3-on-surface-variant); font-size: 13px; line-height: 1.4; }
 .field-error { margin-top: 10px; color: var(--m3-danger); font-size: 13px; font-weight: 700; line-height: 1.4; }
 .primary { width: 100%; min-height: 50px; margin: 20px 0 0; color: var(--m3-on-primary); background: var(--m3-primary); border-radius: 999px; font-size: 15px; font-weight: 800; box-shadow: 0 6px 18px var(--m3-focus-ring); }

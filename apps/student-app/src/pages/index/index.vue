@@ -32,6 +32,8 @@ const categoryFilter = ref('')
 const deadlineFilter = ref<DeadlineFilter>('all')
 const sortFilter = ref<SortFilter>('latest')
 const loading = ref(true)
+const searching = ref(false)
+const filtersExpanded = ref(false)
 const errorMessage = ref('')
 const errorTitle = ref('')
 const labOpen = ref(false)
@@ -110,6 +112,7 @@ async function loadCompetitions(simulateFailure = false) {
   const generation = ++requestGeneration
   const searchKeyword = query.value.trim()
   loading.value = true
+  searching.value = Boolean(searchKeyword)
   errorMessage.value = ''
   errorTitle.value = ''
   try {
@@ -127,7 +130,10 @@ async function loadCompetitions(simulateFailure = false) {
     errorMessage.value = panel.message
     errorTitle.value = error instanceof ApiError ? panel.title : ''
   } finally {
-    if (generation === requestGeneration) loading.value = false
+    if (generation === requestGeneration) {
+      loading.value = false
+      searching.value = false
+    }
   }
 }
 
@@ -153,6 +159,9 @@ const hasActiveFilters = computed(
     categoryFilter.value !== '' ||
     deadlineFilter.value !== 'all' ||
     sortFilter.value !== 'latest',
+)
+const activeExtraFilterCount = computed(
+  () => (deadlineFilter.value !== 'all' ? 1 : 0) + (sortFilter.value !== 'latest' ? 1 : 0),
 )
 
 /**
@@ -235,33 +244,46 @@ ensureCategoryFacet()
       </view>
       <view class="search-meta m3-enter-delay-1"><text>{{ t('index.publishedLabel') }}</text><button class="inline-action" @click="submitCompetition">{{ t('index.submitCompetition') }}</button></view>
 
-      <view class="filters m3-enter-delay-1">
-        <view class="filters__group">
-          <text class="filters__label">{{ t('index.filterCategory') }}</text>
-          <view class="chips">
+      <view class="filter-bar m3-enter-delay-1">
+        <scroll-view class="category-scroll" scroll-x :show-scrollbar="false">
+          <view class="category-rail">
             <button class="chip" :class="{ 'chip--active': categoryFilter === '' }" @click="categoryFilter = ''">{{ t('index.categoryAll') }}</button>
             <button v-for="category in categories" :key="category" class="chip" :class="{ 'chip--active': categoryFilter === category }" @click="categoryFilter = category">{{ category }}</button>
           </view>
+        </scroll-view>
+        <view class="filter-bar__tools">
+          <button class="filter-toggle" :class="{ 'filter-toggle--active': filtersExpanded || activeExtraFilterCount > 0 }" :aria-expanded="filtersExpanded" @click="filtersExpanded = !filtersExpanded">
+            <text>{{ activeExtraFilterCount > 0 ? t('index.moreFiltersCount', { count: activeExtraFilterCount }) : t('index.moreFilters') }}</text>
+            <text class="filter-toggle__chev">{{ filtersExpanded ? '▴' : '▾' }}</text>
+          </button>
+          <button v-if="hasActiveFilters" class="filters__reset" @click="resetFilters">{{ t('index.filterReset') }}</button>
         </view>
-        <view class="filters__group">
-          <text class="filters__label">{{ t('index.filterDeadline') }}</text>
-          <view class="chips">
-            <button class="chip" :class="{ 'chip--active': deadlineFilter === 'all' }" @click="deadlineFilter = 'all'">{{ t('index.deadlineAll') }}</button>
-            <button class="chip" :class="{ 'chip--active': deadlineFilter === 'open' }" @click="deadlineFilter = 'open'">{{ t('index.deadlineOpen') }}</button>
-            <button class="chip" :class="{ 'chip--active': deadlineFilter === 'closed' }" @click="deadlineFilter = 'closed'">{{ t('index.deadlineClosed') }}</button>
+        <view v-show="filtersExpanded" class="filters">
+          <view class="filters__group">
+            <text class="filters__label">{{ t('index.filterDeadline') }}</text>
+            <view class="chips">
+              <button class="chip" :class="{ 'chip--active': deadlineFilter === 'all' }" @click="deadlineFilter = 'all'">{{ t('index.deadlineAll') }}</button>
+              <button class="chip" :class="{ 'chip--active': deadlineFilter === 'open' }" @click="deadlineFilter = 'open'">{{ t('index.deadlineOpen') }}</button>
+              <button class="chip" :class="{ 'chip--active': deadlineFilter === 'closed' }" @click="deadlineFilter = 'closed'">{{ t('index.deadlineClosed') }}</button>
+            </view>
+          </view>
+          <view class="filters__group">
+            <text class="filters__label">{{ t('index.filterSort') }}</text>
+            <view class="chips">
+              <button class="chip" :class="{ 'chip--active': sortFilter === 'nearest' }" @click="sortFilter = 'nearest'">{{ t('index.sortNearest') }}</button>
+              <button class="chip" :class="{ 'chip--active': sortFilter === 'latest' }" @click="sortFilter = 'latest'">{{ t('index.sortLatest') }}</button>
+            </view>
           </view>
         </view>
-        <view class="filters__group">
-          <text class="filters__label">{{ t('index.filterSort') }}</text>
-          <view class="chips">
-            <button class="chip" :class="{ 'chip--active': sortFilter === 'nearest' }" @click="sortFilter = 'nearest'">{{ t('index.sortNearest') }}</button>
-            <button class="chip" :class="{ 'chip--active': sortFilter === 'latest' }" @click="sortFilter = 'latest'">{{ t('index.sortLatest') }}</button>
-          </view>
-        </view>
-        <button v-if="hasActiveFilters" class="filters__reset" @click="resetFilters">{{ t('index.filterReset') }}</button>
       </view>
 
-      <view class="section-heading"><text class="section-heading__title">{{ t('index.sectionTitle') }}</text><text class="section-heading__count">{{ filteredCompetitions.length }}</text></view>
+      <view class="section-heading">
+        <view class="section-heading__left">
+          <text class="section-heading__title">{{ t('index.sectionTitle') }}</text>
+          <text v-if="searching" class="section-heading__status">{{ t('index.searching') }}</text>
+        </view>
+        <text class="section-heading__count">{{ filteredCompetitions.length }}</text>
+      </view>
       <StatePanel v-if="loading" :title="t('index.loadingTitle')" :message="t('index.loadingMsg')" />
       <StatePanel v-else-if="errorMessage" :title="errorTitle || t('index.errorTitle')" :message="errorMessage" :action-label="t('common.tryAgain')" @action="loadCompetitions()" />
       <StatePanel v-else-if="filteredCompetitions.length === 0" :title="t('index.emptyTitle')" :message="t('index.emptyMsg')" :action-label="apiMode && hasActiveFilters ? t('index.filterReset') : t('index.clearSearch')" @action="apiMode && hasActiveFilters ? resetFilters() : clearSearch()" />
@@ -278,7 +300,7 @@ ensureCategoryFacet()
 .hero {
   position: relative;
   overflow: hidden;
-  padding: 24px 18px 22px;
+  padding: 20px 18px 18px;
   background: var(--m3-hero-bg);
   border-radius: var(--m3-radius-xl);
   box-shadow: var(--m3-shadow-hero);
@@ -292,14 +314,14 @@ ensureCategoryFacet()
 .hero__orb--b { bottom: -56px; left: -24px; width: 160px; height: 160px; background: var(--m3-hero-orb-b); filter: blur(22px); }
 .intro, .search-box { position: relative; z-index: 1; }
 .intro__title, .intro__copy { display: block; }
-.intro__title { color: var(--m3-hero-ink); font-size: 28px; font-weight: 850; line-height: 1.15; letter-spacing: -0.03em; }
-.intro__copy { max-width: 560px; margin-top: 8px; color: var(--m3-hero-copy); font-size: 15px; line-height: 1.5; }
+.intro__title { color: var(--m3-hero-ink); font-size: 25px; font-weight: 850; line-height: 1.15; letter-spacing: -0.03em; }
+.intro__copy { max-width: 560px; margin-top: 6px; color: var(--m3-hero-copy); font-size: 14px; line-height: 1.45; }
 .search-box {
   display: flex;
   align-items: center;
-  min-height: 52px;
-  margin-top: 20px;
-  padding: 0 8px 0 16px;
+  min-height: 48px;
+  margin-top: 14px;
+  padding: 0 6px 0 15px;
   background: var(--m3-surface-container-lowest);
   border: 2px solid transparent;
   border-radius: var(--m3-radius-full);
@@ -308,10 +330,10 @@ ensureCategoryFacet()
 }
 .search-box:focus-within { border-color: var(--m3-tertiary); box-shadow: 0 0 0 4px var(--m3-focus-ring), 0 8px 24px rgba(0, 0, 0, 0.14); }
 .search-box__mark { margin-right: 10px; color: var(--m3-primary); font-size: 22px; font-weight: 700; }
-.search-box__input { flex: 1; min-width: 0; height: 48px; color: var(--m3-on-surface); font-size: 15px; font-weight: 500; }
+.search-box__input { flex: 1; min-width: 0; height: 46px; color: var(--m3-on-surface); font-size: 15px; font-weight: 500; }
 .search-box__clear { width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; color: var(--m3-on-surface-soft); background: var(--m3-surface-container-high); border-radius: 999px; font-size: 22px; line-height: 44px; }
 .search-box__clear:active { border-radius: 14px; }
-.search-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 4px 0; color: var(--m3-on-surface-variant); font-size: 13px; font-weight: 650; }
+.search-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 4px 0; color: var(--m3-on-surface-variant); font-size: 13px; font-weight: 650; }
 .inline-action {
   min-height: 44px;
   margin: -6px 0;
@@ -323,12 +345,36 @@ ensureCategoryFacet()
   font-weight: 800;
 }
 .inline-action:active { border-radius: 14px; }
+.filter-bar { margin-top: 10px; }
+.category-scroll { width: 100%; white-space: nowrap; }
+.category-rail { display: inline-flex; align-items: center; gap: 8px; padding: 2px 2px 4px; }
+.filter-bar__tools { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 16px;
+  color: var(--m3-on-surface-soft);
+  background: var(--m3-surface-container-low);
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 750;
+}
+.filter-toggle--active {
+  color: var(--m3-on-primary-container);
+  background: var(--m3-primary-container);
+  border-color: var(--m3-primary-border);
+}
+.filter-toggle__chev { font-size: 12px; }
 .filters {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  margin-top: 16px;
-  padding: 18px;
+  margin-top: 10px;
+  padding: 16px;
   background: var(--m3-surface-container-low);
   border: 1px solid var(--m3-outline-variant);
   border-radius: var(--m3-radius-lg);
@@ -338,16 +384,18 @@ ensureCategoryFacet()
 .filters__label { color: var(--m3-on-surface-variant); font-size: 12px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
+  flex: 0 0 auto;
   min-height: 44px;
   margin: 0;
-  padding: 0 16px;
+  padding: 0 15px;
   color: var(--m3-on-surface-soft);
-  background: var(--m3-surface-container);
-  border: 1.5px solid transparent;
+  background: var(--m3-surface-container-low);
+  border: 1.5px solid var(--m3-outline-variant);
   border-radius: 14px;
   font-size: 13px;
   font-weight: 700;
   line-height: 44px;
+  white-space: nowrap;
 }
 .chip--active {
   color: var(--m3-on-primary);
@@ -357,9 +405,11 @@ ensureCategoryFacet()
   font-weight: 800;
   box-shadow: 0 4px 14px var(--m3-focus-ring);
 }
-.filters__reset { align-self: flex-start; min-height: 44px; margin: 0; padding: 0 14px; color: var(--m3-primary); background: var(--m3-surface-container); border-radius: 999px; font-size: 13px; font-weight: 800; }
-.section-heading { display: flex; align-items: center; justify-content: space-between; margin: 28px 4px 14px; }
-.section-heading__title { color: var(--m3-on-surface); font-size: 22px; font-weight: 850; letter-spacing: -0.025em; }
+.filters__reset { min-height: 44px; margin: 0; padding: 0 14px; color: var(--m3-primary); background: var(--m3-surface-container); border-radius: 999px; font-size: 13px; font-weight: 800; }
+.section-heading { display: flex; align-items: center; justify-content: space-between; margin: 18px 4px 12px; }
+.section-heading__left { display: flex; align-items: center; gap: 8px; }
+.section-heading__title { color: var(--m3-on-surface); font-size: 21px; font-weight: 850; letter-spacing: -0.025em; }
+.section-heading__status { padding: 3px 10px; color: var(--m3-on-primary-container); background: var(--m3-primary-container); border-radius: 999px; font-size: 12px; font-weight: 750; }
 .section-heading__count {
   display: flex;
   align-items: center;
