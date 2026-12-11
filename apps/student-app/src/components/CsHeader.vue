@@ -62,7 +62,7 @@ function useHeaderTool() {
 </template>
 
 <style scoped>
-.header { padding: 14px 16px 12px; color: #14213d; background: rgba(255,255,255,.96); border-bottom: 1px solid #dfe4ea; }
+.header { padding: 14px 16px 12px; color: #14213d; background: var(--cs-glass-fill-strong); border-bottom: 1px solid var(--cs-glass-border); -webkit-backdrop-filter: var(--cs-glass-blur); backdrop-filter: var(--cs-glass-blur); }
 .header__rail { display: flex; align-items: center; gap: 10px; max-width: 980px; margin: 0 auto; }
 .header__copy { flex: 1; min-width: 0; }
 .header__mark,.header__icon,.header__lang { display: flex; align-items: center; justify-content: center; height: 44px; min-height: 44px; margin: 0; padding: 0; border: 1px solid #dfe4ea; border-radius: 12px; color: #344054; background: #f7f9fb; line-height: 1; }

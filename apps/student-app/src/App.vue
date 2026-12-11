@@ -12,6 +12,9 @@ onLaunch(() => {
 </script>
 
 <style>
+@import "./styles/tokens.css";
+@import "./styles/glass.css";
+
 page {
   min-height: 100%;
   background: #f5f7fa;
@@ -23,8 +26,10 @@ page {
 view, text, button, input, scroll-view { box-sizing: border-box; }
 button, input { font: inherit; }
 button { min-height: 44px; transition: transform .16s ease, background-color .16s ease, opacity .16s ease; }
+button, uni-button { display: flex; align-items: center; justify-content: center; }
 button:active { transform: scale(.985); }
 button::after { border: 0; }
+.uni-input-placeholder, .uni-textarea-placeholder { color: #8993a4; }
 .page-shell { min-height: 100vh; min-height: 100dvh; background: #f5f7fa; }
 @media (min-width: 680px) {
   page { background: #edf1f5; }

@@ -106,7 +106,7 @@ function openLogin() {
 .intro__title,.intro__copy,.form-heading,.label,.hint,.field-error,.feedback__title,.feedback__copy,.notice__title,.notice__copy { display: block; }
 .intro__title { color: #14213d; font-size: 26px; font-weight: 780; line-height: 1.2; }
 .intro__copy { margin-top: 6px; color: #667085; font-size: 15px; line-height: 1.5; }
-.form-card { margin-top: 14px; padding: 18px; background: #fff; border: 1px solid #dfe4ea; border-radius: 17px; }
+.form-card { margin-top: 14px; padding: 18px; background: var(--cs-glass-fill); border: 1px solid var(--cs-glass-border); border-radius: 17px; box-shadow: var(--cs-glass-highlight), var(--cs-glass-shadow); -webkit-backdrop-filter: var(--cs-glass-blur); backdrop-filter: var(--cs-glass-blur); }
 .form-heading { margin-bottom: 16px; color: #14213d; font-size: 20px; font-weight: 750; }
 .label { color: #475467; font-size: 14px; font-weight: 700; }.field { margin-top: 20px; }
 .input { width: 100%; min-height: 46px; margin-top: 7px; padding: 12px 13px; color: #14213d; background: #f7f9fb; border: 1px solid #dfe4ea; border-radius: 11px; font-size: 15px; }

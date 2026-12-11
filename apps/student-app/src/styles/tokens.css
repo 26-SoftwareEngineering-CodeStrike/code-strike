@@ -1,0 +1,66 @@
+/* CodeStrike palette tokens.
+   Declared twice on purpose: `page` is the only root selector WXSS reliably
+   supports, `:root` covers the H5 document. Keep the two blocks identical. */
+page {
+  --cs-canvas: #f5f7fa;
+  --cs-canvas-wide: #edf1f5;
+  --cs-surface: #ffffff;
+  --cs-surface-sunken: #f7f9fb;
+  --cs-surface-soft: #eef3f8;
+  --cs-ink: #14213d;
+  --cs-ink-soft: #344054;
+  --cs-ink-body: #475467;
+  --cs-muted: #667085;
+  --cs-subtle: #8993a4;
+  --cs-primary: #2563eb;
+  --cs-primary-deep: #1e56b3;
+  --cs-primary-tint: #eef4ff;
+  --cs-primary-tint-strong: #eaf1ff;
+  --cs-primary-border: #bcd0f2;
+  --cs-accent: #c9f43d;
+  --cs-border: #dfe4ea;
+  --cs-border-soft: #e7ebf0;
+  --cs-success: #126b57;
+  --cs-success-strong: #075b49;
+  --cs-success-tint: #edf8f4;
+  --cs-success-border: #cbe9df;
+  --cs-warning: #6f4a00;
+  --cs-warning-tint: #fff8e7;
+  --cs-warning-border: #f1dfae;
+  --cs-danger: #a33b32;
+  --cs-danger-strong: #8a3c34;
+  --cs-danger-tint: #fff0ec;
+  --cs-danger-border: #f1d1ca;
+}
+
+:root {
+  --cs-canvas: #f5f7fa;
+  --cs-canvas-wide: #edf1f5;
+  --cs-surface: #ffffff;
+  --cs-surface-sunken: #f7f9fb;
+  --cs-surface-soft: #eef3f8;
+  --cs-ink: #14213d;
+  --cs-ink-soft: #344054;
+  --cs-ink-body: #475467;
+  --cs-muted: #667085;
+  --cs-subtle: #8993a4;
+  --cs-primary: #2563eb;
+  --cs-primary-deep: #1e56b3;
+  --cs-primary-tint: #eef4ff;
+  --cs-primary-tint-strong: #eaf1ff;
+  --cs-primary-border: #bcd0f2;
+  --cs-accent: #c9f43d;
+  --cs-border: #dfe4ea;
+  --cs-border-soft: #e7ebf0;
+  --cs-success: #126b57;
+  --cs-success-strong: #075b49;
+  --cs-success-tint: #edf8f4;
+  --cs-success-border: #cbe9df;
+  --cs-warning: #6f4a00;
+  --cs-warning-tint: #fff8e7;
+  --cs-warning-border: #f1dfae;
+  --cs-danger: #a33b32;
+  --cs-danger-strong: #8a3c34;
+  --cs-danger-tint: #fff0ec;
+  --cs-danger-border: #f1d1ca;
+}

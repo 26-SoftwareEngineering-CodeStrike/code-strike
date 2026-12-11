@@ -41,12 +41,12 @@ code { padding: 2px 5px; color: #174f98; background: #e9f1fc; border-radius: 4px
 .metric-card a { display: inline-block; margin-top: 2px; color: #155bb6; font-size: 13px; font-weight: 600; text-decoration: none; }
 .metric-card a:hover { text-decoration: underline; }
 .pager { justify-content: flex-end; margin-top: 16px; color: #52627b; font-size: 13px; }
-.login-page { display: grid; place-items: center; min-height: 100vh; padding: 24px; background: linear-gradient(155deg, #0d1c3d 0%, #163268 55%, #f3f6fa 55%); }
-.login-panel { width: min(420px, 100%); padding: 12px; border-radius: 16px !important; box-shadow: 0 20px 44px rgba(13, 28, 61, .16); }
+.login-page { display: grid; place-items: center; min-height: 100vh; padding: 24px; background: #0d1c3d; }
+.login-panel { width: min(420px, 100%); padding: 0; border-radius: 16px !important; box-shadow: 0 20px 44px rgba(13, 28, 61, .16); }
 .login-panel__head { display: flex; align-items: center; justify-content: space-between; }
 .login-panel h1 { margin: 16px 0 20px; font-size: 24px; letter-spacing: -.02em; }
 .login-panel .el-alert { margin-bottom: 16px; }
-.login-panel .login-submit { width: 100%; margin-top: 4px; }
+.login-panel .login-submit { width: 100%; min-height: 44px; margin-top: 4px; }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .form-actions { justify-content: flex-end; margin-top: 16px; }
 .moderation-filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }

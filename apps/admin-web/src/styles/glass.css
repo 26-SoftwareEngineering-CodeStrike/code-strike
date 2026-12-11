@@ -1,0 +1,86 @@
+/* iOS-style translucent surfaces for the admin console.
+   Imported after element-plus/dist/index.css so these rules win without
+   !important. Dense surfaces (tables, form fields, revision panels, metric
+   cards) stay opaque on purpose — glass everywhere fails for a data console.
+   This is a web approximation of Apple's Liquid Glass, not the platform API. */
+
+html:root {
+  --el-color-primary: #2563eb;
+  --el-color-primary-light-3: #6692f1;
+  --el-color-primary-light-5: #92b1f5;
+  --el-color-primary-light-7: #bed0f9;
+  --el-color-primary-light-8: #d3e0fb;
+  --el-color-primary-light-9: #e9effd;
+  --el-color-primary-dark-2: #1e4fbc;
+  --el-border-radius-base: 10px;
+  --el-border-radius-small: 8px;
+
+  --admin-glass-fill: rgba(255, 255, 255, .72);
+  --admin-glass-fill-strong: rgba(255, 255, 255, .86);
+  --admin-glass-dark: rgba(13, 28, 61, .82);
+  --admin-glass-border: rgba(255, 255, 255, .6);
+  --admin-glass-border-dark: rgba(255, 255, 255, .14);
+  --admin-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, .65);
+  --admin-glass-shadow: 0 10px 30px rgba(30, 56, 92, .10);
+  --admin-glass-blur: blur(18px) saturate(140%);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  html:root {
+    --admin-glass-fill: #ffffff;
+    --admin-glass-fill-strong: #ffffff;
+    --admin-glass-dark: #0d1c3d;
+    --admin-glass-border: #e1e7f0;
+    --admin-glass-border-dark: #1b315f;
+    --admin-glass-highlight: none;
+    --admin-glass-shadow: none;
+    --admin-glass-blur: none;
+  }
+}
+
+/* Ambient wash so the glass has something to refract. */
+body {
+  background:
+    radial-gradient(120% 60% at 6% 0%, rgba(37, 99, 235, .08), transparent 60%),
+    radial-gradient(90% 50% at 100% 100%, rgba(201, 244, 61, .12), transparent 60%),
+    #f3f6fa;
+  background-attachment: fixed;
+}
+
+.admin-shell__aside {
+  background: var(--admin-glass-dark);
+  border-right: 1px solid var(--admin-glass-border-dark);
+  -webkit-backdrop-filter: var(--admin-glass-blur);
+  backdrop-filter: var(--admin-glass-blur);
+}
+
+.topbar {
+  background: var(--admin-glass-fill);
+  border-bottom: 1px solid var(--admin-glass-border);
+  box-shadow: var(--admin-glass-highlight);
+  -webkit-backdrop-filter: var(--admin-glass-blur);
+  backdrop-filter: var(--admin-glass-blur);
+}
+
+.el-dialog {
+  background: var(--admin-glass-fill-strong);
+  border: 1px solid var(--admin-glass-border);
+  box-shadow: var(--admin-glass-highlight), 0 24px 60px rgba(13, 28, 61, .22);
+  -webkit-backdrop-filter: var(--admin-glass-blur);
+  backdrop-filter: var(--admin-glass-blur);
+}
+
+.login-page {
+  background:
+    radial-gradient(110% 70% at 8% 0%, rgba(37, 99, 235, .22), transparent 60%),
+    radial-gradient(90% 60% at 100% 100%, rgba(201, 244, 61, .12), transparent 60%),
+    #0d1c3d;
+}
+
+.login-panel {
+  background: var(--admin-glass-fill-strong);
+  border: 1px solid var(--admin-glass-border);
+  box-shadow: var(--admin-glass-highlight), 0 20px 44px rgba(13, 28, 61, .16);
+  -webkit-backdrop-filter: var(--admin-glass-blur);
+  backdrop-filter: var(--admin-glass-blur);
+}

@@ -290,7 +290,7 @@ function goLogin() {
 <style scoped>
 .content { max-width: 600px; margin: 0 auto; padding: 20px 16px 48px; }
 .form-heading,.copy,.label,.feedback__title,.feedback__copy,.status-box__copy { display: block; }
-.form-card { margin-top: 14px; padding: 18px; background: #fff; border: 1px solid #dfe4ea; border-radius: 17px; }
+.form-card { margin-top: 14px; padding: 18px; background: var(--cs-glass-fill); border: 1px solid var(--cs-glass-border); border-radius: 17px; box-shadow: var(--cs-glass-highlight), var(--cs-glass-shadow); -webkit-backdrop-filter: var(--cs-glass-blur); backdrop-filter: var(--cs-glass-blur); }
 .form-card:first-child { margin-top: 0; }
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
 .form-heading { margin-bottom: 8px; color: #14213d; font-size: 20px; font-weight: 750; }

@@ -36,7 +36,7 @@ function openItem(item: (typeof items)[number]['label']) {
 
 <style scoped>
 .nav-wrap { position: fixed; z-index: 20; right: 0; bottom: 0; left: 0; padding: 0 10px calc(10px + constant(safe-area-inset-bottom)); padding-bottom: calc(10px + env(safe-area-inset-bottom)); pointer-events: none; }
-.nav { display: flex; max-width: 720px; margin: 0 auto; padding: 5px; background: rgba(255,255,255,.98); border: 1px solid #dfe4ea; border-radius: 18px; box-shadow: 0 8px 28px rgba(20,33,61,.12); pointer-events: auto; }
+.nav { display: flex; max-width: 720px; margin: 0 auto; padding: 5px; background: var(--cs-glass-fill); border: 1px solid var(--cs-glass-border); border-radius: 18px; box-shadow: var(--cs-glass-highlight), var(--cs-glass-shadow); -webkit-backdrop-filter: var(--cs-glass-blur); backdrop-filter: var(--cs-glass-blur); pointer-events: auto; }
 .nav__item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; min-height: 52px; margin: 0; padding: 4px 2px 3px; color: #7a8495; background: transparent; border-radius: 13px; font-size: 11px; line-height: 1.2; }
 .nav__item--active { color: #14213d; background: #eef3f8; font-weight: 750; }
 .nav__icon { position: relative; width: 28px; height: 27px; color: currentColor; border-radius: 9px; }

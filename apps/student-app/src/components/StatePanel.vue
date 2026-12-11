@@ -12,7 +12,7 @@ defineEmits<{ (event: 'action'): void }>()
 </template>
 
 <style scoped>
-.state { display: flex; flex-direction: column; align-items: flex-start; padding: 28px 22px; background: #fff; border: 1px solid #dfe4ea; border-radius: 18px; }
+.state { display: flex; flex-direction: column; align-items: flex-start; padding: 28px 22px; background: var(--cs-glass-fill); border: 1px solid var(--cs-glass-border); border-radius: 18px; box-shadow: var(--cs-glass-highlight), var(--cs-glass-shadow); -webkit-backdrop-filter: var(--cs-glass-blur); backdrop-filter: var(--cs-glass-blur); }
 .state--compact { display: grid; grid-template-columns: 42px 1fr; gap: 12px; padding: 18px; }
 .state__signal { display: flex; align-items: center; justify-content: center; width: 42px; height: 42px; flex: 0 0 auto; color: #14213d; background: #c9f43d; border-radius: 12px; font-size: 12px; font-weight: 800; }
 .state__copy { min-width: 0; }
